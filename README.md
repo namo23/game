@@ -2,6 +2,10 @@
 
 一个使用 Cloudflare Workers、Durable Objects 和 WebSocket 构建的多人房间小游戏，适合 2 至 12 人同时游玩。
 
+- 线上地址：<https://game.moun23.workers.dev/>
+- 源码仓库：<https://github.com/namo23/game>
+- 部署交接说明：[DEPLOYMENT.md](./DEPLOYMENT.md)
+
 ## 本地运行
 
 ```powershell
