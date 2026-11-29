@@ -254,6 +254,18 @@
 
   function tapCat() {
     if (!state) return;
+    // 在别人家：点中间那只猫 = 和主人家的猫互动
+    if (currentRoom && !currentRoom.isOwner) {
+      visitTarget = { id: currentRoom.ownerId, name: currentRoom.ownerName };
+      UI.showVisit({
+        name: currentRoom.ownerName,
+        remain: {
+          visit: 6 - (state.daily.visits | 0),
+          gift: 5 - (state.daily.giftsSent | 0)
+        }
+      });
+      return;
+    }
     Audio.unlock();
 
     var now = Date.now();
@@ -828,36 +840,96 @@
   }
 
   function startVisitRoom(ownerId) {
-    currentRoom = { ownerId: ownerId, isOwner: false, ownerName: '', visitors: [] };
-    $('visitRoom').classList.add('is-open');
+    currentRoom = { ownerId: ownerId, isOwner: false, ownerName: '', visitors: [], ownerCat: null };
+    switchView('home');
     pollRoom();
     if (roomPollTimer) root.clearInterval(roomPollTimer);
     roomPollTimer = root.setInterval(pollRoom, 5000);
+    renderHomeMode();
   }
 
   function leaveRoomToHome() {
     if (roomPollTimer) { root.clearInterval(roomPollTimer); roomPollTimer = null; }
     var had = !!currentRoom;
     currentRoom = null;
-    $('visitRoom').classList.remove('is-open');
     if (had) Net.api(state, '/api/room/leave', {}, function () { });
     syncNow(true);
+    renderHomeMode();
   }
 
-  function pollRoom() {
-    if (!currentRoom) return;
+  // 小屋页每 5 秒问一次：我在谁家、谁在我家
+  function watchRoom() {
+    if (!state.net.token) return;
     Net.api(state, '/api/room/state', {}, function (err, data) {
       if (err || !data || data.error) return;
-      currentRoom.ownerName = data.owner.catName || data.owner.nick || '她';
-      currentRoom.isOwner = !!(data.me && data.me.isOwner);
-      currentRoom.visitors = (data.visitors || []).map(function (v) {
+
+      var ownerId = data.owner ? data.owner.id : '';
+      var isMine = ownerId === state.net.playerId;
+      var visitors = (data.visitors || []).map(function (v) {
         return { id: v.id, name: v.catName || v.nick || '来客' };
       });
-      var t = $('vrTitle');
-      if (t) t.textContent = '在 ' + currentRoom.ownerName + ' 家';
-      UI.renderVisitRoom(currentRoom);
+
+      // 自己在自己家、也没人来 → 正常模式
+      if (isMine) {
+        var changed = !!currentRoom;
+        currentRoom = visitors.length
+          ? { ownerId: ownerId, isOwner: true, ownerName: state.catName || '它', visitors: visitors, ownerCat: null }
+          : null;
+        if (changed || visitors.length) renderHomeMode();
+        else UI.renderVisitSlots(visitors);
+        return;
+      }
+
+      var snap = (data.owner && data.owner.snapshot) || {};
+      currentRoom = {
+        ownerId: ownerId,
+        isOwner: false,
+        ownerName: (data.owner && (data.owner.catName || data.owner.nick)) || '它',
+        visitors: visitors,
+        ownerCat: snap.cat || null
+      };
+      renderHomeMode();
     });
   }
+
+  // 按 currentRoom 重画小屋：猫、属性、访客、门的开合
+  function renderHomeMode() {
+    var visiting = currentRoom && !currentRoom.isOwner;
+    var hostOwn = currentRoom && currentRoom.isOwner;
+
+    // 门：在别人家显示「开着的门」
+    var door = $('btnDoor');
+    if (door) door.classList.toggle('is-open', !!visiting);
+
+    // 猫下面的说明
+    var bondText = $('bondText');
+    var tag = doc.getElementById('visitingTag');
+    if (visiting) {
+      if (!tag) {
+        tag = doc.createElement('div');
+        tag.id = 'visitingTag';
+        tag.className = 'visiting-tag';
+        UI.el.bondText.parentNode.appendChild(tag);
+      }
+      tag.textContent = '在 ' + currentRoom.ownerName + ' 家';
+      tag.style.display = '';
+      UI.el.bondText.style.display = 'none';
+    } else {
+      if (tag) tag.style.display = 'none';
+      UI.el.bondText.style.display = '';
+    }
+
+    // 属性：串门时显示主人家的
+    if (visiting && currentRoom.ownerCat) {
+      UI.renderAttrs({ cat: currentRoom.ownerCat });
+    } else {
+      UI.renderAttrs(state);
+      UI.renderBond(state, Logic.isSleeping(Date.now()));
+    }
+
+    UI.renderVisitSlots(currentRoom ? currentRoom.visitors : []);
+  }
+
 
   function renderVisitActions() {
     var acts = [
@@ -1599,6 +1671,10 @@
       setNet(false, '');
       root.setTimeout(function () { syncNow(true); }, 1200);
       syncTimer = root.setInterval(function () { syncNow(true); }, 10000);
+      root.setInterval(watchRoom, 5000);
+      root.setTimeout(watchRoom, 2500);
+      root.setInterval(watchRoom, 5000);
+      root.setTimeout(watchRoom, 2500);
     } else {
       UI.setNet(false, '离线');
     }
