@@ -132,6 +132,7 @@
       event: { lastRollMs: nowMs },
       net: { playerId: '', token: '', nick: '', serverUrl: '', lastSyncMs: 0, lastError: '', lastErrorMs: 0 },
       friends: [],
+      friendRequests: [],
       messages: [],
       inboxCursor: 0,
       seenEventIds: [],
@@ -254,6 +255,9 @@
       return f && typeof f === 'object' && typeof f.id === 'string' && f.id;
     }).slice(0, 99) : [];
 
+    s.friendRequests = Array.isArray(s.friendRequests) ? s.friendRequests.filter(function (f) {
+      return f && typeof f === 'object' && typeof f.id === 'string' && f.id;
+    }).slice(0, 20) : [];
     s.messages = Array.isArray(s.messages) ? s.messages.filter(function (m) {
       return m && typeof m === 'object' && typeof m.text === 'string';
     }).slice(0, 100) : [];
