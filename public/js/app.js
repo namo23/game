@@ -109,6 +109,8 @@
     updateSleepState();
     UI.setStarEntry(Logic.inStarWindow(Date.now()));
     UI.setDots(Logic.unreadCount(state) > 0, roomSlots.length > 1);
+    // 校正聊天按钮、木牌这些「只在房间里才出现」的东西
+    if (typeof renderHomeMode === 'function') renderHomeMode();
     if (view === 'warehouse') {
       UI.renderWarehouse(state, whMode, whSort, whCat, openRarity, openPrize);
     } else if (view === 'pity') {
