@@ -1004,6 +1004,20 @@
       vibrate(10);
     });
   }
+  // 消息/邮件里附带的东西，点开看详情（只读，不能直接使用）
+  function openMailPrize(msg) {
+    if (!msg || !msg.prizeId) return;
+    var p = Data.prizeById(msg.prizeId);
+    if (!p) return;
+    var kindMap = { gift: 'gift', mail: 'mail', visit: 'gift', event: 'event', system: 'event' };
+    UI.showItem({
+      uid: '',
+      prizeId: msg.prizeId,
+      timeMs: msg.timeMs,
+      used: false,
+      from: { kind: kindMap[msg.kind] || 'event', id: msg.fromId || '', name: msg.fromName || '' }
+    }, true);
+  }
   function openGiftPicker() {
     if (!visitTarget) return;
     if ((state.daily.giftsSent | 0) >= 5) { UI.toast('今天送得够多了'); return; }
@@ -1413,6 +1427,18 @@
       UI.renderMail(state, mailTab);
     });
 
+    UI.el.mailBody.addEventListener('click', function (e) {
+      var row = closest(e.target, '.mail-item');
+      if (!row) return;
+      var mid = row.getAttribute('data-msg');
+      if (!mid) return;
+      for (var i = 0; i < state.messages.length; i++) {
+        if (state.messages[i].id === mid) {
+          openMailPrize(state.messages[i]);
+          break;
+        }
+      }
+    });
     /* 房间 */
     UI.el.roomGrid.addEventListener('click', function (e) {
       var cell = closest(e.target, '.room-cell');
