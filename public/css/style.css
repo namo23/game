@@ -1798,3 +1798,21 @@ button { border: none; background: none; cursor: pointer; }
   .attr { height: 17px; }
   .star-entry { top: 0; width: 50px; height: 50px; }
 }
+/* 赠礼筛选 */
+.visit-filters { margin-bottom: 6px; }
+.vf-row { display: flex; flex-wrap: wrap; margin-bottom: 5px; }
+.vf {
+  padding: 3px 9px;
+  margin-right: 5px;
+  border-radius: 9px;
+  background: #F7F2ED;
+  color: #8C8580;
+  font-size: 11px;
+  border: none;
+}
+.vf.on { background: #FFE3E9; color: #FF6F86; font-weight: 700; }
+.vf.q-white.on { background: #EFEAE6; color: #7A7168; }
+.vf.q-green.on { background: #EAF5EB; color: #4E9B54; }
+.vf.q-blue.on { background: #E9F2FB; color: #3F80C4; }
+.vf.q-purple.on { background: #F2EBFB; color: #7F4FC0; }
+.visit-empty { width: 100%; padding: 18px 0; text-align: center; color: #B3A9A1; font-size: 12px; }
