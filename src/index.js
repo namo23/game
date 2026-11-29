@@ -830,10 +830,11 @@ export class Hub extends DurableObject {
   }
   /* ---------------- 控制端 ---------------- */
 
+  // 口令来源：环境变量 > 代码里的默认值。数据库里存的旧口令不再参与，
+  // 避免「登录用新口令、校验用旧口令」导致 bad-sid。
   checkSid(sid) {
-    const stored = this.adminPassword() || String(this.env.ADMIN_PASSWORD || "");
-    if (!stored) return false;
-    return String(sid || "") === stored;
+    const pw = String(this.env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD);
+    return String(sid || "") === pw;
   }
 
   adminLogin(body) {
@@ -865,10 +866,10 @@ export class Hub extends DurableObject {
 
   adminPlayers() {
     const players = [];
+    // 不要过滤「还没数据」的玩家：刚注册、还没起名字的也会出现在列表里
     for (const row of this.sql.exec(
-      "SELECT id, nick, cat_name, seen_ms, snapshot_ms, snapshot_json FROM players ORDER BY seen_ms DESC LIMIT 100"
+      "SELECT id, nick, cat_name, seen_ms, snapshot_ms, snapshot_json FROM players WHERE (merged_into IS NULL OR merged_into = '') ORDER BY seen_ms DESC LIMIT 100"
     ).toArray()) {
-      if (row.snapshot_json === null && !row.nick && !row.cat_name) continue;
       players.push({
         id: row.id, nick: row.nick || "", catName: row.cat_name || "",
         seenMs: row.seen_ms || 0, hasSnapshot: !!row.snapshot_json
