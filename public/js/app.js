@@ -491,11 +491,6 @@
   function applySyncPayload(data) {
     // 好友列表
     if (data.friends && data.friends.length) {
-      var map = {};
-      for (var i = 0; i < data.friends.length; i++) {
-        var f = data.friends[i];
-        map[f.id] = f;
-      }
       state.friends = data.friends.map(function (f) {
         return {
           id: f.id,
@@ -506,22 +501,22 @@
           snapshot: f.snapshot || null
         };
       });
-      // 别人发的、等我同意的请求
-      state.friendRequests = (data.pending || []).map(function (p) {
-        return { id: p.id, nick: p.nick || '', createdMs: p.createdMs || 0 };
-      });
+    }
 
-      // 未同意的请求转为提示
-      var pending = data.pending || [];
-      for (var p = 0; p < pending.length; p++) {
-        if (!Logic.seenEvent(state, 'req-' + pending[p].id)) {
-          Logic.addMessage(state, {
-            kind: 'system',
-            fromName: '新朋友',
-            text: (pending[p].nick || '有人') + ' 想加你好友，点设置里的「按 ID 加好友」就能同意。',
-            timeMs: Date.now()
-          });
-        }
+    // 别人发的、等我同意的请求。
+    // 注意：这段原来写在「有好友才执行」的 if 里，导致还没有好友的人永远看不到请求。
+    state.friendRequests = (data.pending || []).map(function (p) {
+      return { id: p.id, nick: p.nick || '', createdMs: p.createdMs || 0 };
+    });
+    for (var rq = 0; rq < state.friendRequests.length; rq++) {
+      var r = state.friendRequests[rq];
+      if (!Logic.seenEvent(state, 'req-' + r.id)) {
+        Logic.addMessage(state, {
+          kind: 'system',
+          fromName: '新朋友',
+          text: (r.nick || '有人') + ' 想加你好友，打开设置就能同意。',
+          timeMs: Date.now()
+        });
       }
     }
 
@@ -1252,7 +1247,15 @@
           UI.toast('请求已发出，等她同意');
         }
         $('friendOverlay').classList.remove('is-open');
-        state.friends.push({ id: id, nick: '', catName: '', status: 'pending', lastSeenMs: 0, snapshot: null });
+        // 本地也存成 XXXX-XXXX，和服务器返回的 ID 对上
+        var fid = id.length === 8 ? (id.slice(0, 4) + '-' + id.slice(4)) : id;
+        var already = false;
+        for (var q = 0; q < state.friends.length; q++) {
+          if (state.friends[q].id === fid) { already = true; break; }
+        }
+        if (!already) {
+          state.friends.push({ id: fid, nick: '', catName: '', status: 'pending', lastSeenMs: 0, snapshot: null });
+        }
         save();
         syncNow(true);
       });
