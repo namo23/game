@@ -551,7 +551,7 @@
     if (!it || !it.id) return;
     if (Logic.seenEvent(state, it.id)) return;
     var p = it.payload || {};
-    var name = it.fromName || '他';
+    var name = it.fromName || 'Mn';
     var prizeId = '';
 
     if (it.kind === 'hearts') {
