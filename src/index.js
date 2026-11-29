@@ -233,6 +233,11 @@ function nowMs() {
   return Date.now();
 }
 
+// 玩家 ID 统一成 XXXX-XXXX：客户端输入框可能把横线剥掉，两种都收
+function normalizeId(raw) {
+  const s = String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return s.length === 8 ? s.slice(0, 4) + "-" + s.slice(4) : s;
+}
 function json(data, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
@@ -503,7 +508,7 @@ export class Hub extends DurableObject {
   }
 
   friendRequest(body, me) {
-    const toId = String(body.toId || "").trim().toUpperCase();
+    const toId = normalizeId(body.toId);
     if (!toId || toId === me.id) return { error: "self" };
     const target = this.playerById(toId);
     if (!target) return { error: "no-player" };
@@ -525,7 +530,7 @@ export class Hub extends DurableObject {
   }
 
   friendAccept(body, me) {
-    const fromId = String(body.fromId || "").trim().toUpperCase();
+    const fromId = normalizeId(body.fromId);
     if (!this.playerById(fromId)) return { error: "no-player" };
     this.sql.exec("UPDATE friends SET status = 'friend' WHERE a = ? AND b = ?", fromId, me.id);
     this.sql.exec("INSERT OR REPLACE INTO friends (a, b, status, created_ms) VALUES (?,?,?,?)",
@@ -548,7 +553,7 @@ export class Hub extends DurableObject {
 
   room(body, me) {
     let ids = Array.isArray(body.ids) ? body.ids : [];
-    ids = ids.map((x) => String(x).trim().toUpperCase()).filter(Boolean);
+    ids = ids.map(normalizeId).filter(Boolean);
     if (!ids.includes(me.id)) ids.unshift(me.id);
     ids = ids.slice(0, 4);
 
@@ -569,7 +574,7 @@ export class Hub extends DurableObject {
   }
 
   visit(body, me) {
-    const toId = String(body.toId || "").trim().toUpperCase();
+    const toId = normalizeId(body.toId);
     if (!this.playerById(toId)) return { error: "no-player" };
     if (!this.isFriend(me.id, toId)) return { error: "not-friend" };
 
@@ -591,7 +596,7 @@ export class Hub extends DurableObject {
   }
 
   gift(body, me) {
-    const toId = String(body.toId || "").trim().toUpperCase();
+    const toId = normalizeId(body.toId);
     const uid = String(body.uid || "");
     const prizeId = String(body.prizeId || "");
     if (!this.playerById(toId) || !this.isFriend(me.id, toId)) return { error: "not-friend" };
@@ -610,7 +615,7 @@ export class Hub extends DurableObject {
   }
 
   mailSend(body, me) {
-    const toId = String(body.toId || "").trim().toUpperCase();
+    const toId = normalizeId(body.toId);
     if (!this.playerById(toId) || !this.isFriend(me.id, toId)) return { error: "not-friend" };
 
     let attach = null;
@@ -698,7 +703,7 @@ export class Hub extends DurableObject {
   }
 
   adminPlayer(body) {
-    const p = this.playerById(String(body.id || "").trim().toUpperCase());
+    const p = this.playerById(normalizeId(body.id));
     if (!p) return { error: "no-player" };
     let snap = null;
     if (p.snapshot_json) {
@@ -725,7 +730,7 @@ export class Hub extends DurableObject {
   }
 
   adminGrant(body) {
-    const id = String(body.id || "").trim().toUpperCase();
+    const id = normalizeId(body.id);
     if (!this.playerById(id)) return { error: "no-player" };
     const kind = body.kind;
     const payload = body.payload && typeof body.payload === "object" ? body.payload : {};
@@ -781,8 +786,8 @@ export class Hub extends DurableObject {
   }
 
   adminRebind(body) {
-    const fromId = String(body.fromId || "").trim().toUpperCase();
-    const toId = String(body.toId || "").trim().toUpperCase();
+    const fromId = normalizeId(body.fromId);
+    const toId = normalizeId(body.toId);
     if (!this.playerById(fromId) || !this.playerById(toId)) return { error: "no-player" };
     this.sql.exec("UPDATE OR IGNORE friends SET a = ? WHERE a = ?", toId, fromId);
     this.sql.exec("UPDATE OR IGNORE friends SET b = ? WHERE b = ?", toId, fromId);
