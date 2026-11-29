@@ -13,15 +13,21 @@
       {
         "name": "GAME_ROOM",
         "class_name": "StarRoom"
+      },
+      {
+        "name": "HUB",
+        "class_name": "Hub"
       }
     ]
   },
   "migrations": [
     {
       "tag": "v1",
-      "new_sqlite_classes": [
-        "StarRoom"
-      ]
+      "new_sqlite_classes": ["StarRoom"]
+    },
+    {
+      "tag": "v2",
+      "new_sqlite_classes": ["Hub"]
     }
   ],
   "observability": {
