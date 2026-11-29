@@ -801,6 +801,11 @@
     // info: {name, remain: {visit, gift}, verbs: [...]}
     showVisit: function (info) {
       this.el.visitHead.textContent = '去 ' + info.name + ' 家坐坐';
+      // 串门面板不显示筛选条，点了「送礼物」才出现
+      if (this.el.visitFilters) {
+        this.el.visitFilters.innerHTML = '';
+        this.el.visitFilters.style.display = 'none';
+      }
       var actions = [
         { id: 'pet', name: '摸摸她' },
         { id: 'feed', name: '喂一口' },
@@ -824,6 +829,7 @@
 
     hideVisit: function () {
       this.el.visitOverlay.classList.remove('is-open');
+      if (this.el.visitFilters) this.el.visitFilters.innerHTML = '';
     },
 
     /* ------------------------------------------------------ 选礼物 */
@@ -864,7 +870,10 @@
           '" data-gq="' + qs[i][0] + '">' + qs[i][1] + '</button>';
       }
       fh += '</div>';
-      if (this.el.visitFilters) this.el.visitFilters.innerHTML = fh;
+      if (this.el.visitFilters) {
+        this.el.visitFilters.style.display = '';
+        this.el.visitFilters.innerHTML = fh;
+      }
 
       var html = '';
       var shown = 0;
