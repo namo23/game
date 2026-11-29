@@ -6,6 +6,12 @@
   'use strict';
 
   var KEY = 'gift.save.v2';
+  // 同一个浏览器里想同时开两个玩家：地址后面加 ?slot=2，用另一份独立存档
+  try {
+    var search = (root.location && root.location.search) || '';
+    var slot = /[?&]slot=([A-Za-z0-9_-]{1,8})/.exec(search);
+    if (slot && slot[1] !== '1') KEY = KEY + '.slot-' + slot[1];
+  } catch (e) { /* 忽略 */ }
 
   var Store = {
     bridge: function () {
