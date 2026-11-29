@@ -410,7 +410,7 @@
       return out.join(' · ');
     },
 
-    showItem: function (item) {
+    showItem: function (item, readOnly) {
       var p = Data.prizeById(item.prizeId);
       if (!p) return;
       var r = Data.rarityById(p.rarity);
@@ -428,8 +428,9 @@
       this.el.itemSource.textContent = '来源：' + Data.sourceText(item.from);
       this.el.itemTime.textContent = Logic.formatDateTime(item.timeMs);
 
-      this.el.itemUse.textContent = item.used ? '她已经用过了' : cat.verb;
-      this.el.itemUse.classList.toggle('is-disabled', !!item.used);
+      this.el.itemUse.textContent = item.used ? '它已经用过了' : cat.verb;
+      this.el.itemUse.classList.toggle('is-disabled', !!item.used || !!readOnly);
+      this.el.itemUse.style.display = readOnly ? 'none' : '';
       this.el.itemUse.setAttribute('data-uid', item.uid);
 
       this.el.itemOverlay.classList.add('is-open');
@@ -751,8 +752,11 @@
       this.el.mailCount.textContent = unread ? (unread + ' 条未读') : '';
 
       if (tab === 'letters') {
+        // 邮件 = 正经的信 + 串门时留的字条
         var letters = state.messages.filter(function (m) {
-          return m.kind === 'mail';
+          if (m.kind === 'mail') return true;
+          if (m.kind === 'visit' && m.text && m.text.indexOf('字条') >= 0) return true;
+          return false;
         });
         if (!letters.length) {
           body.innerHTML = '<div class="mail-empty">' + esc(Data.TEXTS.emptyLetters) + '</div>';
@@ -785,7 +789,7 @@
         '</span><span class="mail-time">' + Logic.formatShort(m.timeMs) + '</span></div>';
       html += '<div class="mail-text">' + esc(m.text) + '</div>';
       if (p) {
-        html += '<div class="mail-prize">' + iconSvg(p.icon) + esc(p.name) + '</div>';
+        html += '<div class="mail-prize">' + iconSvg(p.icon) + esc(p.name) + '<b class="mail-go">›</b></div>';
       }
       html += '</div>';
       return html;
