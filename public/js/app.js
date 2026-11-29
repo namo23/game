@@ -34,6 +34,8 @@
   var eventQueue = [];
   var eventShowing = false;
   var starPlaying = false;
+  var currentRoom = null;
+  var roomPollTimer = null;
 
   /* ---------------------------------------------------------- 小工具 */
 
@@ -174,6 +176,21 @@
     save();
     syncNow(true);
     updateTop(true);
+
+    // 在别人家抽到的东西，直接留在主人家
+    if (currentRoom && !currentRoom.isOwner) {
+      var dropped = state.items.pop();
+      if (dropped) {
+        Net.api(state, '/api/room/drop', {
+          ownerId: currentRoom.ownerId,
+          prizeId: dropped.prizeId
+        }, function () { });
+        save();
+        root.setTimeout(function () {
+          UI.toast('这件留在 ' + currentRoom.ownerName + ' 家了', 1800);
+        }, 1600);
+      }
+    }
     if (view === 'pity') UI.renderPity(state);
 
     UI.shakeBox(function () {
@@ -576,7 +593,7 @@
           prizeId: prize.id,
           timeMs: Date.now(),
           used: false,
-          from: { kind: 'admin', id: it.fromId || '', name: name }
+          from: { kind: p.fromVisit ? 'visitdraw' : 'admin', id: it.fromId || '', name: name }
         });
         Logic.addMessage(state, {
           kind: 'gift', fromName: name,
@@ -766,6 +783,131 @@
     });
   }
 
+  /* ---------------------------------------------------------- 串门（别人的小屋） */
+
+  function openRoomList() {
+    if (!state.net.token) { UI.toast(Data.TEXTS.needNet); return; }
+    buildRoomList();
+    $('roomListOverlay').classList.add('is-open');
+    syncNow(true, function () { buildRoomList(); });
+  }
+
+  function buildRoomList() {
+    var list = [{
+      id: state.net.playerId || '',
+      name: state.catName || '我的猫',
+      mine: true,
+      sub: '回家'
+    }];
+    for (var i = 0; i < state.friends.length; i++) {
+      var f = state.friends[i];
+      if (f.status !== 'friend') continue;
+      var online = (Date.now() - (f.lastSeenMs || 0)) < 60000;
+      list.push({
+        id: f.id,
+        name: f.catName || f.nick || '她',
+        mine: false,
+        sub: online ? '在线' : '不在'
+      });
+    }
+    UI.renderRoomList(list);
+  }
+
+  function enterRoomAt(ownerId) {
+    $('roomListOverlay').classList.remove('is-open');
+    if (!ownerId) return;
+    if (ownerId === state.net.playerId) { leaveRoomToHome(); return; }
+
+    Net.api(state, '/api/room/enter', { ownerId: ownerId }, function (err, data) {
+      if (err || !data || data.error) {
+        UI.toast(data && data.error === 'room-full' ? '这家已经挤满了' : '进不去，等会儿再试');
+        return;
+      }
+      startVisitRoom(ownerId);
+    });
+  }
+
+  function startVisitRoom(ownerId) {
+    currentRoom = { ownerId: ownerId, isOwner: false, ownerName: '', visitors: [] };
+    $('visitRoom').classList.add('is-open');
+    pollRoom();
+    if (roomPollTimer) root.clearInterval(roomPollTimer);
+    roomPollTimer = root.setInterval(pollRoom, 5000);
+  }
+
+  function leaveRoomToHome() {
+    if (roomPollTimer) { root.clearInterval(roomPollTimer); roomPollTimer = null; }
+    var had = !!currentRoom;
+    currentRoom = null;
+    $('visitRoom').classList.remove('is-open');
+    if (had) Net.api(state, '/api/room/leave', {}, function () { });
+    syncNow(true);
+  }
+
+  function pollRoom() {
+    if (!currentRoom) return;
+    Net.api(state, '/api/room/state', {}, function (err, data) {
+      if (err || !data || data.error) return;
+      currentRoom.ownerName = data.owner.catName || data.owner.nick || '她';
+      currentRoom.isOwner = !!(data.me && data.me.isOwner);
+      currentRoom.visitors = (data.visitors || []).map(function (v) {
+        return { id: v.id, name: v.catName || v.nick || '来客' };
+      });
+      var t = $('vrTitle');
+      if (t) t.textContent = '在 ' + currentRoom.ownerName + ' 家';
+      UI.renderVisitRoom(currentRoom);
+    });
+  }
+
+  function renderVisitActions() {
+    var acts = [
+      { id: 'pet', name: '摸摸它' },
+      { id: 'feed', name: '喂一口' },
+      { id: 'wash', name: '洗个澡' },
+      { id: 'play', name: '陪它玩' },
+      { id: 'note', name: '留字条' }
+    ];
+    var html = '';
+    for (var i = 0; i < acts.length; i++) {
+      html += '<button class="vr-act" data-vact="' + acts[i].id + '">' + acts[i].name + '</button>';
+    }
+    $('vrActions').innerHTML = html;
+  }
+
+  function visitActInRoom(act) {
+    if (!currentRoom) return;
+    if (act === 'note') {
+      visitTarget = { id: currentRoom.ownerId, name: currentRoom.ownerName };
+      openNote();
+      return;
+    }
+    if ((state.daily.visits | 0) >= 6) { UI.toast('今天串门够多了，改天吧'); return; }
+
+    var effects = {};
+    if (act === 'pet') effects.mood = 4;
+    else if (act === 'feed') effects.fullness = 8;
+    else if (act === 'wash') effects.clean = 10;
+    else if (act === 'play') { effects.energy = 6; effects.mood = 3; }
+    else return;
+
+    Net.api(state, '/api/visit', {
+      toId: currentRoom.ownerId,
+      action: act,
+      effects: effects,
+      text: '',
+      dailyDate: Logic.localDateKey(Date.now())
+    }, function (err, data) {
+      if (err || !data || data.error) {
+        UI.toast(data && data.error === 'quota' ? '今天串门够多了' : '没送出去，等会儿再试');
+        return;
+      }
+      state.daily.visits = (state.daily.visits | 0) + 1;
+      save();
+      syncNow(true);
+      UI.toast('它好像挺开心');
+      vibrate(8);
+    });
+  }
   /* ---------------------------------------------------------- 串门 */
 
   function openVisit(el) {
@@ -1097,6 +1239,40 @@
       if (e.target === this) UI.hidePay();
     });
 
+    /* ---- 串门 ---- */
+    $('btnDoor').addEventListener('click', function (e) {
+      e.preventDefault();
+      openRoomList();
+    });
+    $('btnDoorInRoom').addEventListener('click', function (e) {
+      e.preventDefault();
+      openRoomList();
+    });
+    $('vrHome').addEventListener('click', function (e) {
+      e.preventDefault();
+      leaveRoomToHome();
+    });
+    $('roomListClose').addEventListener('click', function () {
+      $('roomListOverlay').classList.remove('is-open');
+    });
+    $('roomListOverlay').addEventListener('click', function (e) {
+      if (e.target === this) this.classList.remove('is-open');
+    });
+    $('roomList').addEventListener('click', function (e) {
+      var btn = closest(e.target, '.room-item');
+      if (!btn) return;
+      enterRoomAt(btn.getAttribute('data-room'));
+    });
+    $('vrActions').addEventListener('click', function (e) {
+      var btn = closest(e.target, '[data-vact]');
+      if (!btn) return;
+      visitActInRoom(btn.getAttribute('data-vact'));
+    });
+    $('vrBox').addEventListener('click', function (e) {
+      e.preventDefault();
+      tapBox();
+    });
+    renderVisitActions();
     /* 奖品 */
     UI.el.prizeAccept.addEventListener('click', acceptPrize);
     UI.el.prizeUse.addEventListener('click', usePrizeNow);
