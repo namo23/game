@@ -39,6 +39,8 @@
   var watchTimer = null;
   var roomChat = [];
   var roomChatSeen = 0;
+  var lastBubbleId = '';
+  var lastVisitorsSig = '';
 
   /* ---------------------------------------------------------- 小工具 */
 
@@ -879,25 +881,32 @@
 
   // 小屋页定期问一次：我在谁家、谁在我家、房间里聊了什么
   function watchRoom() {
+    // 先排下一次：这样回调中途出任何问题，轮询都不会断
+    scheduleWatch();
     if (!state.net.token) return;
     Net.api(state, '/api/room/state', { chatLimit: 15 }, function (err, data) {
       // 失败也要继续排下一次：启动时 token 还没到手，第一次必然失败
       if (err || !data || data.error) { scheduleWatch(); return; }
 
-      var prevLen = roomChatSeen;
       roomChat = data.chat || [];
-      var grew = roomChat.length > prevLen;
       roomChatSeen = roomChat.length;
-      // 别人刚说的话，在猫旁边冒个气泡
-      if (grew) {
-        var lastChat = roomChat[roomChat.length - 1];
-        if (lastChat && lastChat.kind === 'talk' && lastChat.fromId !== state.net.playerId) {
-          UI.bubble((lastChat.name || '有人') + '：' + clip(lastChat.text));
+      // 按消息 id 判断「有没有新的一句」，比按条数可靠
+      // 找最新的一句「人说的话」（进出提示不算）
+      var newestTalk = null;
+      for (var ci = roomChat.length - 1; ci >= 0; ci--) {
+        if (roomChat[ci].kind === 'talk') { newestTalk = roomChat[ci]; break; }
+      }
+      var newMsg = false;
+      if (newestTalk && newestTalk.id !== lastBubbleId) {
+        lastBubbleId = newestTalk.id;
+        newMsg = true;
+        if (newestTalk.fromId !== state.net.playerId) {
+          bubbleFor(newestTalk.fromId, (newestTalk.name || '有人') + '：' + clip(newestTalk.text));
         }
       }
       var chatOpen = $('chatOverlay') && $('chatOverlay').classList.contains('is-open');
       if (chatOpen) renderChat();
-      else if (grew && $('chatDot')) $('chatDot').classList.add('is-on');
+      else if (newMsg && $('chatDot')) $('chatDot').classList.add('is-on');
 
       var ownerId = data.owner ? data.owner.id : '';
       var isMine = ownerId === state.net.playerId;
@@ -925,7 +934,6 @@
         renderHomeMode();
       }
 
-      scheduleWatch();
     });
   }
 
@@ -971,7 +979,12 @@
       UI.renderBond(state, Logic.isSleeping(Date.now()));
     }
 
-    UI.renderVisitSlots(currentRoom ? currentRoom.visitors : []);
+    // 只在访客名单变化时重建格子，否则会把头上的气泡冲掉
+    var sig = JSON.stringify(currentRoom ? currentRoom.visitors : []);
+    if (sig !== lastVisitorsSig) {
+      UI.renderVisitSlots(currentRoom ? currentRoom.visitors : []);
+      lastVisitorsSig = sig;
+    }
 
     // 主人不在家：猫的位置立一块木牌
     var sign = catSign;
@@ -1199,6 +1212,27 @@
 
   /* ---------------------------------------------------------- 房间聊天 */
 
+  // 谁说的就冒在谁的猫旁边
+  function bubbleFor(fromId, text) {
+    var body = text;
+    if (!currentRoom) { UI.bubble(body); return; }
+
+    if (currentRoom.isOwner) {
+      // 在自己家：主人在中间，访客在四角
+      if (fromId === state.net.playerId) { UI.bubble(body); return; }
+    } else {
+      // 在别人家：主人在中间
+      if (fromId === currentRoom.ownerId) { UI.bubble(body); return; }
+    }
+
+    var list = currentRoom.visitors || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].id === fromId) { UI.visitorBubble(i, body); return; }
+    }
+    UI.bubble(body);
+  }
+
+
   function renderChat() {
     var body = $('chatBody');
     if (!body) return;
@@ -1250,7 +1284,7 @@
       renderChat();
       // 发完把面板收起来，让猫旁边的气泡露出来
       closeChat();
-      UI.bubble('「' + clip(text) + '」');
+      bubbleFor(state.net.playerId, '「' + clip(text) + '」');
     });
   }
   /* ---------------------------------------------------------- 设置 */
