@@ -225,6 +225,8 @@ for (const [id, name, rarity, category] of PRIZES) {
 }
 
 const CAPS = { visit: 6, gift: 5, mail: 3 };
+// 控制端默认口令：Cloudflare 上设了 ADMIN_PASSWORD 环境变量就优先用那个
+const DEFAULT_ADMIN_PASSWORD = '20051121';
 const ID_SAFE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 /* ---------------------------------------------------------------- 小工具 */
@@ -382,7 +384,8 @@ export class Hub extends DurableObject {
 
   adminPassword() {
     const row = this.one("SELECT v FROM meta WHERE k = 'admin_password'");
-    return row ? row.v : "";
+    if (row && row.v) return row.v;
+    return String(this.env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD);
   }
 
   /* ---------------- 入口 ---------------- */
@@ -835,7 +838,7 @@ export class Hub extends DurableObject {
 
   adminLogin(body) {
     const submitted = String(body.password || "");
-    const envPassword = String(this.env.ADMIN_PASSWORD || "");
+    const envPassword = String(this.env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD);
     const stored = this.adminPassword();
 
     if (envPassword) {
