@@ -66,6 +66,9 @@
         mailBody: $('mailBody'),
         mailCount: $('mailCount'),
         mailDot: $('mailDot'),
+        roomList: $('roomList'),
+        vrBox: $('vrBox'),
+        vrOwner: $('vrOwner'),
         roomDot: $('roomDot'),
         toast: $('toast'),
 
@@ -894,6 +897,59 @@
       this.el.visitOverlay.classList.remove('is-open');
     },
 
+    /* ------------------------------------------------------ 房间列表 */
+
+    // list: [{id, name, mine, sub}]
+    renderRoomList: function (list) {
+      var host = this.el.roomList;
+      if (!host) return;
+      if (!list.length) {
+        host.innerHTML = '<div class="room-empty">还没有好友。先在设置里按 ID 加一个。</div>';
+        return;
+      }
+      var html = '';
+      for (var i = 0; i < list.length; i++) {
+        var r = list[i];
+        html += '<button class="room-item' + (r.mine ? ' is-mine' : '') + '" data-room="' + esc(r.id) + '">' +
+          '<span class="ri-name">' + esc(r.name) + '</span>' +
+          (r.mine ? '<span class="ri-badge">我家</span>' : '') +
+          '<span class="ri-sub">' + esc(r.sub || '') + '</span></button>';
+      }
+      host.innerHTML = html;
+    },
+
+    /* ------------------------------------------------------ 别人的小屋 */
+
+    // room: { ownerName, visitors: [{name}] }
+    renderVisitRoom: function (room) {
+      if (!this._miniCat) this._miniCat = catSvgCopy();
+
+      var boxHost = this.el.vrBox;
+      if (boxHost && boxHost.getAttribute('data-ready') !== '1') {
+        var boxSrc = doc.getElementById('giftbox');
+        if (boxSrc) {
+          boxHost.innerHTML = boxSrc.outerHTML.replace(' id="giftbox"', '');
+          boxHost.setAttribute('data-ready', '1');
+        }
+      }
+
+      if (this.el.vrOwner) {
+        this.el.vrOwner.innerHTML = this._miniCat +
+          '<div class="vr-name">' + esc(room.ownerName || '') + '</div>';
+      }
+
+      var slots = doc.querySelectorAll('#vrStage .vr-slot');
+      for (var i = 0; i < slots.length; i++) {
+        var v = room.visitors ? room.visitors[i] : null;
+        if (!v) {
+          slots[i].innerHTML = '';
+          slots[i].classList.add('is-empty');
+          continue;
+        }
+        slots[i].classList.remove('is-empty');
+        slots[i].innerHTML = this._miniCat + '<div class="vr-name">' + esc(v.name) + '</div>';
+      }
+    },
     /* ------------------------------------------------------ 小红点 */
 
     setDots: function (mailUnread, roomOn) {
