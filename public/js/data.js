@@ -404,7 +404,7 @@
     dailyGrant: '今天的三枚爱心到账了。',
     welcomeTitle: '她在这里',
     welcomeBody: '给她起个名字。之后能在设置里改。每天的爱心都从她这里来。',
-    welcomePlaceholder: '她的名字',
+    welcomePlaceholder: '它的名字',
     welcomeButton: '就这样叫她',
     welcomeEmpty: '总得有个名字吧。',
     emptyWarehouse: '还没有东西。去点一下礼盒。',
