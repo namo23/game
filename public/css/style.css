@@ -2049,7 +2049,7 @@ button { border: none; background: none; cursor: pointer; }
 .cat-sign {
   position: absolute;
   left: 50%;
-  top: 42%;
+  top: 14%;
   width: 46%;
   max-width: 200px;
   transform: translateX(-50%);
@@ -2058,13 +2058,13 @@ button { border: none; background: none; cursor: pointer; }
 }
 .cat-sign .sign-post {
   width: 10px;
-  height: 46px;
+  height: 40px;
   margin: 0 auto;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #C8A57E, #A8835C);
+  border-radius: 0 0 3px 3px;
+  background: linear-gradient(180deg, #B8946C, #96714B);
 }
 .cat-sign .sign-board {
-  margin-top: -4px;
+  margin-bottom: -4px;
   padding: 14px 12px 12px;
   border-radius: 10px;
   background: linear-gradient(180deg, #D9B98F 0%, #C79F73 100%);
