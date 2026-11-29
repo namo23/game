@@ -437,7 +437,7 @@
   function syncNow(silent, cb) {
     if (!Net) { if (cb) cb('no-net'); return; }
     var nowTs = Date.now();
-    if (silent && nowTs - lastSyncAt < 20000) { if (cb) cb('throttled'); return; }
+    if (silent && nowTs - lastSyncAt < 7000) { if (cb) cb('throttled'); return; }
     lastSyncAt = nowTs;
 
     var go = function () {
@@ -1306,7 +1306,7 @@
     if (Net) {
       setNet(false, '');
       root.setTimeout(function () { syncNow(true); }, 1200);
-      syncTimer = root.setInterval(function () { syncNow(true); }, 60000);
+      syncTimer = root.setInterval(function () { syncNow(true); }, 10000);
     } else {
       UI.setNet(false, '离线');
     }
