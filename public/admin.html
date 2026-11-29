@@ -6,81 +6,156 @@
 <title>gift · 控制端</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
-body{background:#17141D;color:#EDE6DC;font-size:14px;padding:20px}
-.wrap{max-width:900px;margin:0 auto}
-h1{font-size:18px;margin-bottom:14px;color:#FFD479}
-.card{background:#221C2B;border-radius:14px;padding:16px;margin-bottom:14px}
-input,select,button,textarea{font-family:inherit;font-size:13px;border-radius:9px;border:1px solid #3A3344;
-  background:#17141D;color:#EDE6DC;padding:8px 10px;margin:4px 6px 4px 0}
-button{background:#3A2E4A;cursor:pointer;border:none}
-button:hover{background:#4A3A5E}
-button.p{background:#8B5CF6;color:#fff}
-button.g{background:#2E7D5A;color:#fff}
-.row{display:flex;flex-wrap:wrap;align-items:center}
-.kv{display:flex;flex-wrap:wrap}
-.kv div{min-width:120px;margin:4px 14px 4px 0;font-size:12px;color:#B6AEBF}
-.kv b{color:#EDE6DC;font-size:15px;display:block}
-table{width:100%;border-collapse:collapse;font-size:12.5px}
-th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #2E2739}
-.bar{height:6px;border-radius:3px;background:#2E2739;margin-top:4px;overflow:hidden}
-.bar i{display:block;height:100%}
+:root{
+  --bg:#141119; --card:#1E1929; --card2:#171320; --line:#2C2539;
+  --ink:#EDE6DC; --ink2:#B6AEBF; --ink3:#7C7388;
+  --gold:#FFD479; --violet:#A78BFA; --violet-d:#7C5CF6;
+  --white:#C9C2BC; --green:#7BC47F; --blue:#6AA9E9; --purple:#A97BE0;
+}
+body{background:var(--bg);color:var(--ink);font-size:14px;padding:22px 18px 60px;line-height:1.5}
+.wrap{max-width:920px;margin:0 auto}
+h1{font-size:17px;letter-spacing:.5px;color:var(--gold);margin-bottom:16px;display:flex;align-items:center}
+h1 span{font-size:11px;color:var(--ink3);font-weight:400;margin-left:10px;letter-spacing:0}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.card.flat{background:var(--card2)}
+.sec{font-size:11px;letter-spacing:2px;color:var(--gold);margin-bottom:12px;text-transform:uppercase}
+.sec em{font-style:normal;color:var(--ink3);letter-spacing:0;text-transform:none;margin-left:8px;font-size:11.5px}
+
+input,select,button,textarea{font-family:inherit;font-size:13px;border-radius:10px;border:1px solid var(--line);
+  background:#120F18;color:var(--ink);padding:9px 11px;outline:none;transition:border-color .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--violet-d)}
+button{background:#2A2338;cursor:pointer;border:none;transition:background .15s,transform .1s}
+button:hover{background:#3A2F4D}
+button:active{transform:scale(.98)}
+button.p{background:var(--violet-d);color:#fff;font-weight:600}
+button.p:hover{background:#8B6BFF}
+button.g{background:#22704F;color:#EAF7F0;font-weight:600}
+button.g:hover{background:#2A8A60}
+button.link{background:none;color:var(--ink2);padding:6px 8px}
+button.link:hover{background:#241E30;color:var(--ink)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .hide{display:none}
-.tag{display:inline-block;padding:1px 7px;border-radius:7px;background:#2E2739;color:#B6AEBF;font-size:11px;margin-left:6px}
-.pw{margin-top:10px;color:#8E8499;font-size:12px;line-height:1.6}
+
+/* 概览数字 */
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px}
+.kv .cell{background:var(--card2);border-radius:12px;padding:10px 12px;border:1px solid transparent}
+.kv .k{font-size:11px;color:var(--ink3)}
+.kv .v{font-size:20px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.kv .v.small{font-size:14px;font-weight:600}
+.kv .cell.warn{border-color:#5A2A34}
+.kv .cell.warn .v{color:#FF8FA3}
+
+/* 属性条 */
+.attr{margin:9px 0}
+.attr .top{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink2);margin-bottom:4px}
+.attr .top b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.track{height:7px;border-radius:4px;background:#2A2338;overflow:hidden}
+.track i{display:block;height:100%;border-radius:4px;transition:width .3s}
+
+/* 保底 */
+.pity{margin:11px 0}
+.pity .top{display:flex;justify-content:space-between;align-items:baseline;font-size:11.5px;margin-bottom:5px}
+.pity .top b{font-size:12.5px;font-weight:600}
+.pity .top em{font-style:normal;color:var(--ink3);font-size:11px}
+.pity .top span{color:var(--ink3);font-variant-numeric:tabular-nums}
+.pity .track{height:9px;box-shadow:inset 0 1px 1px rgba(0,0,0,.4)}
+.pity .track i{background-image:linear-gradient(180deg,rgba(255,255,255,.25),rgba(255,255,255,0) 70%)}
+.pity.ready .top span{color:var(--gold)}
+
+/* 仓库 */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tab{padding:6px 13px;border-radius:14px;background:#221C2E;color:var(--ink2);font-size:12px;border:1px solid transparent}
+.tab:hover{background:#2A2338;color:var(--ink)}
+.tab.on{background:rgba(124,92,246,.18);color:#C9B6FF;border-color:var(--violet-d)}
+.tab i{font-style:normal;color:var(--ink3);margin-left:5px;font-size:11px}
+.tab.on i{color:#A78BFA}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
+.item{position:relative;background:var(--card2);border-radius:11px;padding:9px 11px 9px 14px;
+  border-left:3px solid var(--white);overflow:hidden}
+.item.green{border-left-color:var(--green)}
+.item.blue{border-left-color:var(--blue)}
+.item.purple{border-left-color:var(--purple)}
+.item .nm{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .meta{font-size:10.5px;color:var(--ink3);margin-top:3px;display:flex;align-items:center;gap:5px}
+.item .used{color:#FF8FA3}
+.item.done{opacity:.42}
+.item.done .nm{text-decoration:line-through;text-decoration-color:#6B6076}
+.dot{width:6px;height:6px;border-radius:50%;display:inline-block}
+.src{padding:1px 6px;border-radius:6px;background:#241E30;color:var(--ink2);font-size:10px}
+.src.gift{background:rgba(224,123,154,.16);color:#E89BB4}
+.src.event{background:rgba(123,196,127,.14);color:#8FD093}
+.src.mail{background:rgba(106,169,233,.14);color:#8CBEF0}
+.src.admin{background:rgba(169,123,224,.16);color:#C3A0EC}
+
+.empty{color:var(--ink3);font-size:12.5px;padding:18px 0;text-align:center}
+.tip{color:var(--ink3);font-size:11.5px;margin-top:8px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>gift · 控制端</h1>
+  <h1>gift · 控制端 <span id="who">—</span></h1>
 
   <div class="card" id="loginBox">
+    <div class="sec">进入</div>
     <div class="row">
       <input id="pw" type="password" placeholder="口令（第一次进来就是设置它）" style="flex:1;min-width:220px">
       <button class="p" onclick="login()">进入</button>
     </div>
-    <div class="pw" id="loginErr"></div>
+    <div class="tip" id="loginErr"></div>
   </div>
 
   <div id="main" class="hide">
     <div class="card">
-      <div class="row" style="justify-content:space-between">
-        <div><b id="who">—</b> <span class="tag" id="pid"></span></div>
-        <div><button onclick="refreshPlayers()">刷新</button><button onclick="location.reload()">退出</button></div>
+      <div class="sec">玩家 <em id="playerCount"></em></div>
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <div class="tabs" id="players"></div>
+        <div class="row"><button onclick="refreshPlayers()">刷新</button><button class="link" onclick="location.reload()">退出</button></div>
       </div>
-      <table id="players"></table>
     </div>
 
     <div id="detail" class="hide">
       <div class="card">
+        <div class="sec">概览 <em id="pid"></em></div>
         <div class="kv" id="stats"></div>
-        <div id="attrs" style="margin-top:10px"></div>
       </div>
 
       <div class="card">
-        <div style="color:#FFD479;margin-bottom:8px">发放</div>
+        <div class="sec">她的猫</div>
+        <div id="attrs"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec">保底 <em>三个计数器独立，出了就归零</em></div>
+        <div id="pity"></div>
+      </div>
+
+      <div class="card">
+        <div class="sec">发放</div>
         <div class="row">
-          <input id="heartN" type="number" value="5" min="1" max="99" style="width:80px">
+          <input id="heartN" type="number" value="5" min="1" max="99" style="width:78px">
           <button class="g" onclick="grant('hearts')">发爱心</button>
-          <input id="starN" type="number" value="30" min="1" max="999" style="width:90px">
+          <input id="starN" type="number" value="30" min="1" max="999" style="width:88px">
           <button class="g" onclick="grant('stars')">发星星</button>
         </div>
         <div class="row" style="margin-top:8px">
-          <select id="prizeSel" style="flex:1;min-width:220px"></select>
+          <select id="prizeSel" style="flex:1;min-width:240px"></select>
           <button class="g" onclick="grantItem()">塞一件进仓库</button>
         </div>
       </div>
 
       <div class="card">
-        <div style="color:#FFD479;margin-bottom:8px">写信</div>
-        <textarea id="mailText" rows="3" style="width:100%" placeholder="写点什么"></textarea>
-        <div class="row" style="margin-top:6px">
+        <div class="sec">写信</div>
+        <textarea id="mailText" rows="3" style="width:100%" placeholder="写点什么，她下次上线就能看到"></textarea>
+        <div class="row" style="margin-top:8px">
           <select id="mailAttach"><option value="">不附东西</option></select>
           <button class="g" onclick="sendMail()">寄出</button>
         </div>
       </div>
 
       <div class="card">
-        <div style="color:#FFD479;margin-bottom:8px">干预抽奖</div>
+        <div class="sec">干预抽奖</div>
         <div class="row">
           <select id="cmdRarity">
             <option value="purple">紫</option><option value="blue">蓝</option><option value="green">绿</option>
@@ -89,26 +164,27 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #2E2739}
             <option value="force">提前（第 N 抽出）</option>
             <option value="delay">延后（接下来 N 抽不出）</option>
           </select>
-          <input id="cmdN" type="number" value="1" min="1" max="200" style="width:80px">
+          <input id="cmdN" type="number" value="1" min="1" max="200" style="width:76px">
           <button class="p" onclick="sendCmd()">下发</button>
         </div>
-        <div class="pw">保底永远优先：延后不能推迟保底那一抽。</div>
+        <div class="tip">保底永远优先：她要是已经到第 30 抽，延后也挡不住这一抽的紫。</div>
       </div>
 
       <div class="card">
-        <div style="color:#FFD479;margin-bottom:8px">触发一件事</div>
+        <div class="sec">触发一件事</div>
         <input id="evText" style="width:100%" placeholder="她今天遇到什么">
-        <div class="row" style="margin-top:6px">
+        <div class="row" style="margin-top:8px">
           <select id="evKind"><option value="good">好事</option><option value="bad">坏事</option></select>
-          <input id="evMood" type="number" value="5" style="width:80px" title="心情变化">
-          <input id="evFull" type="number" value="0" style="width:80px" title="饱食变化">
+          <input id="evMood" type="number" value="5" style="width:76px" title="心情变化">
+          <input id="evFull" type="number" value="0" style="width:76px" title="饱食变化">
           <button class="g" onclick="sendEvent()">让她遇上</button>
         </div>
       </div>
 
       <div class="card">
-        <div style="color:#FFD479;margin-bottom:8px">仓库</div>
-        <table id="items"></table>
+        <div class="sec">仓库 <em id="invSummary"></em></div>
+        <div class="tabs" id="invTabs"></div>
+        <div class="grid" id="invBody"></div>
       </div>
     </div>
   </div>
@@ -118,8 +194,23 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #2E2739}
 var sid = '';
 var cur = '';
 var PRIZES = [];
+var INV = [];
+var INV_CAT = 'all';
+
+var RARITY_NAME = { white: '白', green: '绿', blue: '蓝', purple: '紫' };
+var RARITY_COLOR = { white: 'var(--white)', green: 'var(--green)', blue: 'var(--blue)', purple: 'var(--purple)' };
+var CAT_NAME = { food: '吃的', care: '用的', toy: '玩的' };
+var SRC_NAME = { draw: '抽到', gift: '送的', event: '捡到', mail: '信里', admin: '他放的' };
+var PITY_DEF = [
+  { key: 'green', name: '绿色及以上', need: 4, color: 'var(--green)' },
+  { key: 'blue', name: '蓝色及以上', need: 8, color: 'var(--blue)' },
+  { key: 'purple', name: '紫色', need: 30, color: 'var(--purple)' }
+];
 
 function $(id) { return document.getElementById(id); }
+function esc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
 
 function post(path, body) {
   return fetch(path, {
@@ -131,14 +222,10 @@ function post(path, body) {
 
 function login() {
   post('/api/admin/login', { password: $('pw').value }).then(function (d) {
-    if (d.error) {
-      $('loginErr').textContent = d.hint || '口令不对';
-      return;
-    }
+    if (d.error) { $('loginErr').textContent = d.hint || '口令不对'; return; }
     sid = d.sid;
     $('loginBox').classList.add('hide');
     $('main').classList.remove('hide');
-    if (d.first) $('loginErr').textContent = '';
     refreshPlayers();
     loadPrizes();
   });
@@ -150,7 +237,8 @@ function loadPrizes() {
     var html = '';
     for (var i = 0; i < PRIZES.length; i++) {
       var p = PRIZES[i];
-      html += '<option value="' + p.id + '">' + p.name + ' · ' + p.rarity + ' · ' + p.category + '</option>';
+      html += '<option value="' + p.id + '">' + esc(p.name) + ' · ' + (RARITY_NAME[p.rarity] || p.rarity) +
+        ' · ' + (CAT_NAME[p.category] || p.category) + '</option>';
     }
     $('prizeSel').innerHTML = html;
     $('mailAttach').innerHTML = '<option value="">不附东西</option>' + html;
@@ -159,22 +247,24 @@ function loadPrizes() {
 
 function refreshPlayers() {
   post('/api/admin/players', { sid: sid }).then(function (d) {
-    var rows = '<tr><th>ID</th><th>昵称</th><th>猫</th><th>最近同步</th></tr>';
     var list = (d && d.players) || [];
-    if (!list.length) rows += '<tr><td colspan="4" style="color:#8E8499">还没有人连上来</td></tr>';
+    $('playerCount').textContent = list.length ? list.length + ' 个' : '还没有人连上来';
+    var html = '';
     for (var i = 0; i < list.length; i++) {
       var p = list[i];
       var m = p.seenMs ? Math.round((Date.now() - p.seenMs) / 60000) : -1;
-      rows += '<tr><td><button onclick="openPlayer(\'' + p.id + '\')">' + p.id + '</button></td><td>' +
-        (p.nick || '—') + '</td><td>' + (p.catName || '—') + '</td><td>' +
-        (m < 0 ? '从没' : m + ' 分钟前') + '</td></tr>';
+      var label = (p.catName || p.id) + (m >= 0 ? ' · ' + m + '分钟前' : '');
+      html += '<button class="tab' + (cur === p.id ? ' on' : '') + '" onclick="openPlayer(\'' + p.id + '\')">' +
+        esc(label) + '<i>' + p.id + '</i></button>';
     }
-    $('players').innerHTML = rows;
+    if (!list.length) html = '<div class="empty">她还没打开过应用</div>';
+    $('players').innerHTML = html;
   });
 }
 
 function openPlayer(id) {
   cur = id;
+  INV_CAT = 'all';
   post('/api/admin/player', { sid: sid, id: id }).then(function (d) {
     if (!d || d.error) { alert('没有这个玩家'); return; }
     $('detail').classList.remove('hide');
@@ -182,41 +272,120 @@ function openPlayer(id) {
     var s = d.snapshot || {};
     $('who').textContent = s.catName || p.catName || '未命名';
     $('pid').textContent = p.id + (p.nick ? ' · ' + p.nick : '');
-    var cat = s.cat || {};
-    var m = p.seenMs ? Math.round((Date.now() - p.seenMs) / 60000) : -1;
-    $('stats').innerHTML =
-      '<div>爱心<b>' + (s.hearts || 0) + '</b></div>' +
-      '<div>星星<b>' + (s.stars || 0) + '</b></div>' +
-      '<div>累计抽奖<b>' + (s.totalDraws || 0) + '</b></div>' +
-      '<div>保底 绿/蓝/紫<b>' + ((s.pity && s.pity.green) || 0) + '/' +
-        ((s.pity && s.pity.blue) || 0) + '/' + ((s.pity && s.pity.purple) || 0) + '</b></div>' +
-      '<div>最近同步<b>' + (m < 0 ? '从没' : m + ' 分钟前') + '</b></div>' +
-      '<div>网络错误<b>' + (p.lastError || '无') + '</b></div>';
-
-    var colors = { fullness: '#FF9E5E', clean: '#6AA9E9', energy: '#7BC47F', mood: '#FF8FA3' };
-    var names = { fullness: '饱食', clean: '清洁', energy: '精力', mood: '心情' };
-    var keys = ['fullness', 'clean', 'energy', 'mood'];
-    var ah = '';
-    for (var i = 0; i < keys.length; i++) {
-      var k = keys[i];
-      var v = cat[k] || 0;
-      ah += '<div style="margin:6px 0"><span style="font-size:12px;color:#B6AEBF">' + names[k] + ' ' + v +
-        '</span><div class="bar"><i style="width:' + v + '%;background:' + colors[k] + '"></i></div></div>';
-    }
-    $('attrs').innerHTML = ah;
-
-    var items = s.items || [];
-    var ih = '<tr><th>名字</th><th>品质</th><th>分类</th><th>来源</th><th>用过</th><th>时间</th></tr>';
-    for (var j = 0; j < items.length && j < 200; j++) {
-      var it = items[j];
-      var t = it.timeMs ? new Date(it.timeMs).toLocaleString('zh-CN') : '';
-      ih += '<tr><td>' + (it.name || it.prizeId) + '</td><td>' + (it.rarity || '') + '</td><td>' +
-        (it.category || '') + '</td><td>' + ((it.from && it.from.kind) || 'draw') + '</td><td>' +
-        (it.used ? '是' : '') + '</td><td>' + t + '</td></tr>';
-    }
-    if (!items.length) ih += '<tr><td colspan="6" style="color:#8E8499">仓库是空的</td></tr>';
-    $('items').innerHTML = ih;
+    renderStats(p, s);
+    renderAttrs(s.cat || {});
+    renderPity(s.pity || {});
+    INV = s.items || [];
+    renderInventory();
+    refreshPlayers();
   });
+}
+
+function renderStats(p, s) {
+  var m = p.seenMs ? Math.round((Date.now() - p.seenMs) / 60000) : -1;
+  var cells = [
+    { k: '爱心', v: s.hearts || 0 },
+    { k: '星星', v: s.stars || 0 },
+    { k: '累计抽奖', v: s.totalDraws || 0 },
+    { k: '仓库件数', v: (s.items || []).length },
+    { k: '最近同步', v: m < 0 ? '从没' : (m <= 0 ? '刚刚' : m + ' 分钟前'), small: true },
+    { k: '网络错误', v: p.lastError || '无', small: true, warn: !!p.lastError }
+  ];
+  var html = '';
+  for (var i = 0; i < cells.length; i++) {
+    var c = cells[i];
+    html += '<div class="cell' + (c.warn ? ' warn' : '') + '"><div class="k">' + c.k +
+      '</div><div class="v' + (c.small ? ' small' : '') + '">' + esc(c.v) + '</div></div>';
+  }
+  $('stats').innerHTML = html;
+}
+
+function renderAttrs(cat) {
+  var keys = [
+    { k: 'fullness', n: '饱食', c: '#FF9E5E' },
+    { k: 'clean', n: '清洁', c: '#6AA9E9' },
+    { k: 'energy', n: '精力', c: '#7BC47F' },
+    { k: 'mood', n: '心情', c: '#FF8FA3' }
+  ];
+  var html = '';
+  for (var i = 0; i < keys.length; i++) {
+    var v = Math.max(0, Math.min(100, Number(cat[keys[i].k]) || 0));
+    html += '<div class="attr"><div class="top"><span>' + keys[i].n + '</span><b>' + v + '</b></div>' +
+      '<div class="track"><i style="width:' + v + '%;background:' + keys[i].c + '"></i></div></div>';
+  }
+  $('attrs').innerHTML = html;
+}
+
+function renderPity(pity) {
+  var html = '';
+  for (var i = 0; i < PITY_DEF.length; i++) {
+    var d = PITY_DEF[i];
+    var cur2 = Math.max(0, Number(pity[d.key]) || 0);
+    var pct = Math.min(100, (cur2 / d.need) * 100);
+    var left = Math.max(1, d.need - cur2);
+    var ready = cur2 + 1 >= d.need;
+    html += '<div class="pity' + (ready ? ' ready' : '') + '">' +
+      '<div class="top"><b style="color:' + d.color + '">' + d.name + '</b>' +
+      '<em>' + d.need + ' 抽内必出</em>' +
+      '<span>' + (ready ? '下一抽必出' : '还差 ' + left + ' 抽') + '</span></div>' +
+      '<div class="track"><i style="width:' + pct + '%;background-color:' + d.color + '"></i></div>' +
+      '<div class="tip">已连续 ' + cur2 + ' 抽未出</div></div>';
+  }
+  $('pity').innerHTML = html;
+}
+
+function renderInventory() {
+  var counts = { all: INV.length, food: 0, care: 0, toy: 0 };
+  for (var i = 0; i < INV.length; i++) {
+    var c = INV[i].category;
+    if (counts[c] != null) counts[c]++;
+  }
+  $('invSummary').textContent = INV.length
+    ? INV.length + ' 件 · 吃的 ' + counts.food + ' · 用的 ' + counts.care + ' · 玩的 ' + counts.toy
+    : '空的';
+
+  var tabs = [{ id: 'all', name: '全部' }, { id: 'food', name: '吃的' }, { id: 'care', name: '用的' }, { id: 'toy', name: '玩的' }];
+  var th = '';
+  for (var t = 0; t < tabs.length; t++) {
+    th += '<button class="tab' + (INV_CAT === tabs[t].id ? ' on' : '') + '" onclick="setCat(\'' +
+      tabs[t].id + '\')">' + tabs[t].name + '<i>' + counts[tabs[t].id] + '</i></button>';
+  }
+  $('invTabs').innerHTML = th;
+
+  var list = INV.filter(function (it) { return INV_CAT === 'all' || it.category === INV_CAT; });
+  list = list.slice().sort(function (a, b) {
+    var order = { purple: 0, blue: 1, green: 2, white: 3 };
+    var ra = order[a.rarity] == null ? 9 : order[a.rarity];
+    var rb = order[b.rarity] == null ? 9 : order[b.rarity];
+    if (ra !== rb) return ra - rb;
+    return (b.timeMs || 0) - (a.timeMs || 0);
+  });
+
+  if (!list.length) {
+    $('invBody').innerHTML = '<div class="empty">这一类还没有东西</div>';
+    return;
+  }
+
+  var html = '';
+  for (var j = 0; j < list.length; j++) {
+    var it = list[j];
+    var r = it.rarity || 'white';
+    var when = it.timeMs ? new Date(it.timeMs).toLocaleString('zh-CN', { hour12: false }) : '';
+    html += '<div class="item ' + r + (it.used ? ' done' : '') + '">' +
+      '<div class="nm">' + esc(it.name || it.prizeId) + '</div>' +
+      '<div class="meta"><span class="dot" style="background:' + (RARITY_COLOR[r] || 'var(--white)') + '"></span>' +
+      (RARITY_NAME[r] || r) +
+      '<span class="src ' + ((it.from && it.from.kind) || 'draw') + '">' +
+      (SRC_NAME[(it.from && it.from.kind) || 'draw'] || '抽到') + '</span>' +
+      (it.used ? '<span class="used">· 用过</span>' : '') + '</div>' +
+      '<div class="meta">' + esc(when) + '</div></div>';
+  }
+  $('invBody').innerHTML = html;
+}
+
+function setCat(cat) {
+  INV_CAT = cat;
+  renderInventory();
 }
 
 function grant(kind) {
