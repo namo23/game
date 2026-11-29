@@ -742,15 +742,20 @@ export class Hub extends DurableObject {
       this.pushInbox(id, "", "item", { prizeId, uid: newMsgId("a") });
     } else if (kind === "event") {
       const ev = payload.event || {};
-      this.pushInbox(id, "", "event", {
-        event: {
-          id: ev.id || newMsgId("ev"),
-          kind: ev.kind === "bad" ? "bad" : "good",
-          text: cleanText(ev.text, 120) || "她今天有点不一样。",
-          effects: ev.effects && typeof ev.effects === "object" ? ev.effects : {},
-          nightOk: true
-        }
-      });
+      const effects = ev.effects && typeof ev.effects === "object" ? ev.effects : {};
+      const eventObj = {
+        id: ev.id || newMsgId("ev"),
+        kind: ev.kind === "bad" ? "bad" : "good",
+        text: cleanText(ev.text, 120) || "她今天有点不一样。",
+        effects,
+        nightOk: true
+      };
+      // 事件也可以顺手给一件东西（只有正面的才会给）
+      const itemRarity = String(ev.itemRarity || "");
+      if (["white", "green", "blue", "purple"].includes(itemRarity)) {
+        eventObj.item = { rarity: itemRarity };
+      }
+      this.pushInbox(id, "", "event", { event: eventObj });
     } else if (kind === "mail") {
       const attachPrizeId = String(payload.attachPrizeId || "");
       const ok = PRIZE_MAP[attachPrizeId];
