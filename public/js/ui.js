@@ -231,7 +231,7 @@
 
     /* ------------------------------------------------------ 气泡 */
 
-    bubble: function (text, kind) {
+    bubble: function (text, kind, ms) {
       var slot = this.el.bubbleSlot;
       slot.innerHTML = '';
       var b = doc.createElement('div');
@@ -246,7 +246,7 @@
         root.setTimeout(function () {
           if (b.parentNode === slot) slot.removeChild(b);
         }, 260);
-      }, 2100);
+      }, ms || 5000);
     },
 
     clearBubble: function () {
@@ -326,6 +326,25 @@
       else if (anim === 'blink') this.blink();
     },
 
+    // 某个访客头上的气泡（聊天用）
+    visitorBubble: function (idx, text) {
+      var slots = doc.querySelectorAll('#visitSlots .vs-item');
+      var slot = slots[idx];
+      if (!slot || slot.classList.contains('is-empty')) { this.bubble(text); return; }
+      var b = slot.querySelector('.vs-bubble');
+      if (!b) {
+        b = doc.createElement('div');
+        b.className = 'vs-bubble';
+        slot.insertBefore(b, slot.firstChild);
+      }
+      b.textContent = text;
+      b.classList.remove('is-out');
+      if (b.__timer) root.clearTimeout(b.__timer);
+      b.__timer = root.setTimeout(function () {
+        b.classList.add('is-out');
+        root.setTimeout(function () { b.classList.remove('is-out'); b.textContent = ''; }, 520);
+      }, 5000);
+    },
     /* ------------------------------------------------------ 礼盒 */
 
     shakeBox: function (done) {
