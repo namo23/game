@@ -1728,7 +1728,14 @@ button { border: none; background: none; cursor: pointer; }
 
 /* ------------------------------ 接星星 ------------------------------ */
 
-.star-overlay { background: #17141D; }
+.star-overlay {
+  background: #17141D;
+  /* 跟其它页面同宽，不要铺满整个屏幕 */
+  left: 0;
+  right: 0;
+  max-width: 520px;
+  margin: 0 auto;
+}
 .star-overlay .prize-backdrop { display: none; }
 #starCanvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
 
