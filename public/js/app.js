@@ -791,6 +791,12 @@
       return;
     }
 
+    if (act === 'note') {
+      UI.hideVisit();
+      openNote();
+      return;
+    }
+
     var effects = {};
     var verb = '';
     if (act === 'pet') { effects.mood = 4; verb = '摸了摸你的猫'; }
@@ -820,6 +826,42 @@
     });
   }
 
+  function openNote() {
+    if (!visitTarget) return;
+    if (!state.net.token) { UI.toast(Data.TEXTS.needNet); return; }
+    $('noteInput').value = '';
+    $('noteCount').textContent = '0';
+    $('noteOverlay').classList.add('is-open');
+  }
+
+  function closeNote() {
+    $('noteOverlay').classList.remove('is-open');
+  }
+
+  function sendNote() {
+    if (!visitTarget) return;
+    var text = $('noteInput').value.replace(/^\s+|\s+$/g, '');
+    if (!text) { UI.toast('写点什么吧'); return; }
+
+    Net.api(state, '/api/visit', {
+      toId: visitTarget.id,
+      action: 'note',
+      effects: {},
+      text: text,
+      dailyDate: Logic.localDateKey(Date.now())
+    }, function (err, data) {
+      if (err || !data || data.error) {
+        UI.toast(data && data.error === 'quota' ? '今天串门够多了' : '没送出去，等会儿再试');
+        return;
+      }
+      save();
+      syncNow(true);
+      closeNote();
+      UI.toast('字条留在她家了');
+      Audio.play('tap');
+      vibrate(10);
+    });
+  }
   function openGiftPicker() {
     if (!visitTarget) return;
     if ((state.daily.giftsSent | 0) >= 5) { UI.toast('今天送得够多了'); return; }
@@ -858,7 +900,6 @@
 
   function openSettings() {
     $('nameInput').value = state.catName || '';
-    $('nickInput').value = state.net.nick || '';
     $('playerId').value = state.net.playerId || '';
     $('serverInput').value = state.net.serverUrl || Data.SERVER_URL;
     $('swSound').classList.toggle('is-on', !!state.settings.sound);
@@ -877,11 +918,7 @@
       state.catName = name;
       save();
     }
-    var nick = $('nickInput').value.replace(/^\s+|\s+$/g, '');
-    if (nick !== state.net.nick) {
-      state.net.nick = nick;
-      save();
-    }
+
     var srv = $('serverInput').value.replace(/^\s+|\s+$/g, '');
     if (srv && srv !== state.net.serverUrl) {
       state.net.serverUrl = srv;
@@ -1090,6 +1127,15 @@
         if (q) { UI.setGiftFilter('q', q.getAttribute('data-gq')); }
       });
     }
+
+    $('noteOk').addEventListener('click', sendNote);
+    $('noteCancel').addEventListener('click', closeNote);
+    $('noteOverlay').addEventListener('click', function (e) {
+      if (e.target === this) closeNote();
+    });
+    $('noteInput').addEventListener('input', function () {
+      $('noteCount').textContent = String(this.value.length);
+    });
 
     UI.el.visitGrid.addEventListener('click', function (e) {
       var giftBtn = closest(e.target, '[data-gift]');
