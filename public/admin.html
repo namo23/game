@@ -11,14 +11,18 @@
   --ink:#EDE6DC; --ink2:#B6AEBF; --ink3:#7C7388;
   --gold:#FFD479; --violet:#A78BFA; --violet-d:#7C5CF6;
   --white:#C9C2BC; --green:#7BC47F; --blue:#6AA9E9; --purple:#A97BE0;
+  --good:#7BC47F; --bad:#FF8FA3;
 }
 body{background:var(--bg);color:var(--ink);font-size:14px;padding:22px 18px 60px;line-height:1.5}
 .wrap{max-width:920px;margin:0 auto}
-h1{font-size:17px;letter-spacing:.5px;color:var(--gold);margin-bottom:16px;display:flex;align-items:center}
-h1 span{font-size:11px;color:var(--ink3);font-weight:400;margin-left:10px;letter-spacing:0}
+h1{font-size:17px;letter-spacing:.5px;color:var(--gold);margin-bottom:16px;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+h1 span{font-size:11px;color:var(--ink3);font-weight:400;letter-spacing:0}
+.live{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:11px;color:var(--ink3);font-weight:400;letter-spacing:0}
+.live b{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);animation:pulse 1.6s infinite}
+.live b.off{background:#5A5266;animation:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
 
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:14px}
-.card.flat{background:var(--card2)}
 .sec{font-size:11px;letter-spacing:2px;color:var(--gold);margin-bottom:12px;text-transform:uppercase}
 .sec em{font-style:normal;color:var(--ink3);letter-spacing:0;text-transform:none;margin-left:8px;font-size:11.5px}
 
@@ -44,14 +48,14 @@ button.link:hover{background:#241E30;color:var(--ink)}
 .kv .v{font-size:20px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
 .kv .v.small{font-size:14px;font-weight:600}
 .kv .cell.warn{border-color:#5A2A34}
-.kv .cell.warn .v{color:#FF8FA3}
+.kv .cell.warn .v{color:var(--bad)}
 
 /* 属性条 */
 .attr{margin:9px 0}
 .attr .top{display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink2);margin-bottom:4px}
 .attr .top b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
-.track{height:7px;border-radius:4px;background:#2A2338;overflow:hidden}
-.track i{display:block;height:100%;border-radius:4px;transition:width .3s}
+.track{height:7px;border-radius:4px;background:#2A2338;overflow:hidden;box-shadow:inset 0 1px 1px rgba(0,0,0,.4)}
+.track i{display:block;height:100%;border-radius:4px;background-image:linear-gradient(180deg,rgba(255,255,255,.25),rgba(255,255,255,0) 70%);transition:width .35s}
 
 /* 保底 */
 .pity{margin:11px 0}
@@ -59,8 +63,7 @@ button.link:hover{background:#241E30;color:var(--ink)}
 .pity .top b{font-size:12.5px;font-weight:600}
 .pity .top em{font-style:normal;color:var(--ink3);font-size:11px}
 .pity .top span{color:var(--ink3);font-variant-numeric:tabular-nums}
-.pity .track{height:9px;box-shadow:inset 0 1px 1px rgba(0,0,0,.4)}
-.pity .track i{background-image:linear-gradient(180deg,rgba(255,255,255,.25),rgba(255,255,255,0) 70%)}
+.pity .track{height:9px}
 .pity.ready .top span{color:var(--gold)}
 
 /* 仓库 */
@@ -70,6 +73,8 @@ button.link:hover{background:#241E30;color:var(--ink)}
 .tab.on{background:rgba(124,92,246,.18);color:#C9B6FF;border-color:var(--violet-d)}
 .tab i{font-style:normal;color:var(--ink3);margin-left:5px;font-size:11px}
 .tab.on i{color:#A78BFA}
+.tab.good{border-color:rgba(123,196,127,.5);color:#9BD9A0}
+.tab.bad{border-color:rgba(255,143,163,.5);color:#FFA6B6}
 
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:8px}
 .item{position:relative;background:var(--card2);border-radius:11px;padding:9px 11px 9px 14px;
@@ -78,8 +83,8 @@ button.link:hover{background:#241E30;color:var(--ink)}
 .item.blue{border-left-color:var(--blue)}
 .item.purple{border-left-color:var(--purple)}
 .item .nm{font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item .meta{font-size:10.5px;color:var(--ink3);margin-top:3px;display:flex;align-items:center;gap:5px}
-.item .used{color:#FF8FA3}
+.item .meta{font-size:10.5px;color:var(--ink3);margin-top:3px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.item .used{color:var(--bad)}
 .item.done{opacity:.42}
 .item.done .nm{text-decoration:line-through;text-decoration-color:#6B6076}
 .dot{width:6px;height:6px;border-radius:50%;display:inline-block}
@@ -89,13 +94,23 @@ button.link:hover{background:#241E30;color:var(--ink)}
 .src.mail{background:rgba(106,169,233,.14);color:#8CBEF0}
 .src.admin{background:rgba(169,123,224,.16);color:#C3A0EC}
 
+/* 事件表单 */
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin:10px 0}
+.nums label{display:block;font-size:10.5px;color:var(--ink3);letter-spacing:0}
+.nums input{width:100%;margin-top:4px;text-align:center;font-variant-numeric:tabular-nums}
+.nums input.changed{border-color:var(--violet-d);background:#181322}
+.preview{font-size:12px;color:var(--ink2);background:var(--card2);border-radius:10px;padding:8px 11px;margin:8px 0}
+.preview b{color:var(--ink)}
+
 .empty{color:var(--ink3);font-size:12.5px;padding:18px 0;text-align:center}
 .tip{color:var(--ink3);font-size:11.5px;margin-top:8px}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>gift · 控制端 <span id="who">—</span></h1>
+  <h1>gift · 控制端 <span id="who">—</span>
+    <span class="live"><b id="liveDot" class="off"></b><span id="liveText">未登录</span></span>
+  </h1>
 
   <div class="card" id="loginBox">
     <div class="sec">进入</div>
@@ -111,8 +126,13 @@ button.link:hover{background:#241E30;color:var(--ink)}
       <div class="sec">玩家 <em id="playerCount"></em></div>
       <div class="row" style="justify-content:space-between;margin-bottom:10px">
         <div class="tabs" id="players"></div>
-        <div class="row"><button onclick="refreshPlayers()">刷新</button><button class="link" onclick="location.reload()">退出</button></div>
+        <div class="row">
+          <button onclick="refreshPlayers()">刷新</button>
+          <button class="tab on" id="autoBtn" onclick="toggleAuto()">自动 8s</button>
+          <button class="link" onclick="location.reload()">退出</button>
+        </div>
       </div>
+      <div class="tip">她打开应用时会上传一次，之后每 5 分钟一次、回到前台时一次。这里每 8 秒拉一次。</div>
     </div>
 
     <div id="detail" class="hide">
@@ -171,14 +191,40 @@ button.link:hover{background:#241E30;color:var(--ink)}
       </div>
 
       <div class="card">
-        <div class="sec">触发一件事</div>
-        <input id="evText" style="width:100%" placeholder="她今天遇到什么">
-        <div class="row" style="margin-top:8px">
-          <select id="evKind"><option value="good">好事</option><option value="bad">坏事</option></select>
-          <input id="evMood" type="number" value="5" style="width:76px" title="心情变化">
-          <input id="evFull" type="number" value="0" style="width:76px" title="饱食变化">
-          <button class="g" onclick="sendEvent()">让她遇上</button>
+        <div class="sec">触发一件事 <em>她下次上线时看到</em></div>
+
+        <div class="row" style="margin-bottom:8px">
+          <select id="evTpl" onchange="applyTpl()" style="flex:1;min-width:220px">
+            <option value="">自己写…</option>
+          </select>
+          <button class="tab good" id="evGood" onclick="setEvKind('good')">好事</button>
+          <button class="tab" id="evBad" onclick="setEvKind('bad')">坏事</button>
         </div>
+
+        <input id="evText" style="width:100%" placeholder="用一句话写她遇到了什么，比如「她打翻了你放在桌上的水杯。」" oninput="previewEvent()">
+
+        <div class="nums">
+          <label>饱食<input id="evFull" type="number" value="0" oninput="previewEvent()"></label>
+          <label>清洁<input id="evClean" type="number" value="0" oninput="previewEvent()"></label>
+          <label>精力<input id="evEnergy" type="number" value="0" oninput="previewEvent()"></label>
+          <label>心情<input id="evMood" type="number" value="5" oninput="previewEvent()"></label>
+          <label>爱心<input id="evHearts" type="number" value="0" oninput="previewEvent()"></label>
+        </div>
+
+        <div class="row">
+          <select id="evItem">
+            <option value="">顺便给她一件东西…</option>
+            <option value="white">随便一件白的</option>
+            <option value="green">随便一件绿的</option>
+            <option value="blue">随便一件蓝的</option>
+            <option value="purple">随便一件紫的</option>
+          </select>
+          <button class="g" onclick="sendEvent()">让她遇上</button>
+          <button class="link" onclick="resetEvent()">清空</button>
+        </div>
+
+        <div class="preview" id="evPreview">她会受到：心情 +5</div>
+        <div class="tip">正数加、负数减。中文描写写在上面那行，数字只影响属性。负面事件不会动她的仓库，给东西那一项只有好事才成立。</div>
       </div>
 
       <div class="card">
@@ -196,6 +242,11 @@ var cur = '';
 var PRIZES = [];
 var INV = [];
 var INV_CAT = 'all';
+var EV_KIND = 'good';
+var AUTO_MS = 8000;
+var autoTimer = null;
+var autoOn = true;
+var lastRefreshAt = 0;
 
 var RARITY_NAME = { white: '白', green: '绿', blue: '蓝', purple: '紫' };
 var RARITY_COLOR = { white: 'var(--white)', green: 'var(--green)', blue: 'var(--blue)', purple: 'var(--purple)' };
@@ -207,11 +258,23 @@ var PITY_DEF = [
   { key: 'purple', name: '紫色', need: 30, color: 'var(--purple)' }
 ];
 
+// 事件模板：和客户端 events 表同一套口味
+var EV_TPL = [
+  { name: '打翻水杯（清洁 -12）', kind: 'bad', text: '她打翻了你放在桌上的水杯。', e: { clean: -12 } },
+  { name: '雷声吓到（精力 -10，心情 -4）', kind: 'bad', text: '窗外的雷声把她吓进了沙发底下，半天不肯出来。', e: { energy: -10, mood: -4 } },
+  { name: '一整天没吃东西（饱食 -14）', kind: 'bad', text: '她一整天都没怎么吃东西。', e: { fullness: -14 } },
+  { name: '掉了一地毛（清洁 -6，心情 -3）', kind: 'bad', text: '她掉了一地毛，你打了三个喷嚏。', e: { clean: -6, mood: -3 } },
+  { name: '偷吃零食（饱食 +8，心情 +5）', kind: 'good', text: '她翻出了你藏起来的零食袋子。', e: { fullness: 8, mood: 5 } },
+  { name: '睡了一下午（精力 +12）', kind: 'good', text: '她把自己卷成一团，睡了一整个下午。', e: { energy: 12 } },
+  { name: '叼来一片叶子（心情 +7）', kind: 'good', text: '她叼来一片叶子，放在你脚边。', e: { mood: 7 } },
+  { name: '隔壁猫塞来个球（心情 +4，给一件白的）', kind: 'good', text: '一只路过的猫从门缝塞进来一个球。', e: { mood: 4 }, item: 'white' },
+  { name: '给你攒了几枚爱心（爱心 +3）', kind: 'good', text: '她把攒了好几天的爱心推到你面前。', e: { hearts: 3 } }
+];
+
 function $(id) { return document.getElementById(id); }
 function esc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
-
 function post(path, body) {
   return fetch(path, {
     method: 'POST',
@@ -220,14 +283,21 @@ function post(path, body) {
   }).then(function (r) { return r.json(); });
 }
 
+/* ---------------- 登录 ---------------- */
+
 function login() {
   post('/api/admin/login', { password: $('pw').value }).then(function (d) {
     if (d.error) { $('loginErr').textContent = d.hint || '口令不对'; return; }
     sid = d.sid;
     $('loginBox').classList.add('hide');
     $('main').classList.remove('hide');
+    $('who').textContent = '';
+    startAuto();
     refreshPlayers();
     loadPrizes();
+    buildTemplates();
+    setEvKind('good');
+    previewEvent();
   });
 }
 
@@ -245,6 +315,49 @@ function loadPrizes() {
   });
 }
 
+/* ---------------- 自动刷新 ---------------- */
+
+function startAuto() {
+  stopAuto();
+  if (!autoOn) return;
+  autoTimer = setInterval(function () {
+    if (document.hidden || !sid) return;
+    refreshPlayers();
+    if (cur) refreshCurrent();
+  }, AUTO_MS);
+  updateLive();
+}
+
+function stopAuto() {
+  if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  updateLive();
+}
+
+function toggleAuto() {
+  autoOn = !autoOn;
+  $('autoBtn').classList.toggle('on', autoOn);
+  if (autoOn) startAuto(); else stopAuto();
+}
+
+function updateLive() {
+  var dot = $('liveDot'), text = $('liveText');
+  if (!sid) { dot.className = 'off'; text.textContent = '未登录'; return; }
+  if (!autoOn) { dot.className = 'off'; text.textContent = '自动刷新已关'; return; }
+  dot.className = '';
+  var sec = lastRefreshAt ? Math.max(0, Math.round((Date.now() - lastRefreshAt) / 1000)) : 0;
+  text.textContent = '每 ' + (AUTO_MS / 1000) + ' 秒刷新 · ' + (sec <= 0 ? '刚刚' : sec + ' 秒前');
+}
+
+setInterval(updateLive, 1000);
+document.addEventListener('visibilitychange', function () {
+  if (!document.hidden && autoOn && sid) {
+    refreshPlayers();
+    if (cur) refreshCurrent();
+  }
+});
+
+/* ---------------- 玩家 ---------------- */
+
 function refreshPlayers() {
   post('/api/admin/players', { sid: sid }).then(function (d) {
     var list = (d && d.players) || [];
@@ -259,15 +372,24 @@ function refreshPlayers() {
     }
     if (!list.length) html = '<div class="empty">她还没打开过应用</div>';
     $('players').innerHTML = html;
+    lastRefreshAt = Date.now();
+    updateLive();
   });
 }
 
 function openPlayer(id) {
   cur = id;
   INV_CAT = 'all';
-  post('/api/admin/player', { sid: sid, id: id }).then(function (d) {
-    if (!d || d.error) { alert('没有这个玩家'); return; }
-    $('detail').classList.remove('hide');
+  $('detail').classList.remove('hide');
+  refreshCurrent();
+  refreshPlayers();
+}
+
+// 只更新数据，不动表单、不重置分类
+function refreshCurrent() {
+  if (!cur || !sid) return;
+  post('/api/admin/player', { sid: sid, id: cur }).then(function (d) {
+    if (!d || d.error) return;
     var p = d.player;
     var s = d.snapshot || {};
     $('who').textContent = s.catName || p.catName || '未命名';
@@ -277,7 +399,8 @@ function openPlayer(id) {
     renderPity(s.pity || {});
     INV = s.items || [];
     renderInventory();
-    refreshPlayers();
+    lastRefreshAt = Date.now();
+    updateLive();
   });
 }
 
@@ -311,7 +434,7 @@ function renderAttrs(cat) {
   for (var i = 0; i < keys.length; i++) {
     var v = Math.max(0, Math.min(100, Number(cat[keys[i].k]) || 0));
     html += '<div class="attr"><div class="top"><span>' + keys[i].n + '</span><b>' + v + '</b></div>' +
-      '<div class="track"><i style="width:' + v + '%;background:' + keys[i].c + '"></i></div></div>';
+      '<div class="track"><i style="width:' + v + '%;background-color:' + keys[i].c + '"></i></div></div>';
   }
   $('attrs').innerHTML = html;
 }
@@ -320,19 +443,21 @@ function renderPity(pity) {
   var html = '';
   for (var i = 0; i < PITY_DEF.length; i++) {
     var d = PITY_DEF[i];
-    var cur2 = Math.max(0, Number(pity[d.key]) || 0);
-    var pct = Math.min(100, (cur2 / d.need) * 100);
-    var left = Math.max(1, d.need - cur2);
-    var ready = cur2 + 1 >= d.need;
+    var c = Math.max(0, Number(pity[d.key]) || 0);
+    var pct = Math.min(100, (c / d.need) * 100);
+    var left = Math.max(1, d.need - c);
+    var ready = c + 1 >= d.need;
     html += '<div class="pity' + (ready ? ' ready' : '') + '">' +
       '<div class="top"><b style="color:' + d.color + '">' + d.name + '</b>' +
       '<em>' + d.need + ' 抽内必出</em>' +
       '<span>' + (ready ? '下一抽必出' : '还差 ' + left + ' 抽') + '</span></div>' +
       '<div class="track"><i style="width:' + pct + '%;background-color:' + d.color + '"></i></div>' +
-      '<div class="tip">已连续 ' + cur2 + ' 抽未出</div></div>';
+      '<div class="tip">已连续 ' + c + ' 抽未出</div></div>';
   }
   $('pity').innerHTML = html;
 }
+
+/* ---------------- 仓库 ---------------- */
 
 function renderInventory() {
   var counts = { all: INV.length, food: 0, care: 0, toy: 0 };
@@ -388,24 +513,29 @@ function setCat(cat) {
   renderInventory();
 }
 
+/* ---------------- 发放 ---------------- */
+
 function grant(kind) {
   var payload = kind === 'hearts'
     ? { amount: parseInt($('heartN').value, 10) }
     : { amount: parseInt($('starN').value, 10) };
   post('/api/admin/grant', { sid: sid, id: cur, kind: kind, payload: payload })
-    .then(function () { openPlayer(cur); });
+    .then(function () { refreshCurrent(); });
 }
 
 function grantItem() {
   post('/api/admin/grant', { sid: sid, id: cur, kind: 'item', payload: { prizeId: $('prizeSel').value } })
-    .then(function () { openPlayer(cur); });
+    .then(function () { refreshCurrent(); });
 }
 
 function sendMail() {
   post('/api/admin/grant', {
     sid: sid, id: cur, kind: 'mail',
     payload: { text: $('mailText').value, attachPrizeId: $('mailAttach').value }
-  }).then(function () { openPlayer(cur); });
+  }).then(function () {
+    $('mailText').value = '';
+    refreshCurrent();
+  });
 }
 
 function sendCmd() {
@@ -418,23 +548,103 @@ function sendCmd() {
         left: parseInt($('cmdN').value, 10)
       }
     }
-  }).then(function () { openPlayer(cur); });
+  }).then(function () { refreshCurrent(); });
+}
+
+/* ---------------- 事件 ---------------- */
+
+function buildTemplates() {
+  var html = '<option value="">自己写…</option>';
+  for (var i = 0; i < EV_TPL.length; i++) {
+    html += '<option value="' + i + '">' + esc(EV_TPL[i].name) + '</option>';
+  }
+  $('evTpl').innerHTML = html;
+}
+
+function applyTpl() {
+  var v = $('evTpl').value;
+  if (v === '') return;
+  var t = EV_TPL[parseInt(v, 10)];
+  if (!t) return;
+  setEvKind(t.kind);
+  $('evText').value = t.text;
+  $('evFull').value = t.e.fullness || 0;
+  $('evClean').value = t.e.clean || 0;
+  $('evEnergy').value = t.e.energy || 0;
+  $('evMood').value = t.e.mood || 0;
+  $('evHearts').value = t.e.hearts || 0;
+  $('evItem').value = t.item || '';
+  previewEvent();
+}
+
+function setEvKind(kind) {
+  EV_KIND = kind;
+  $('evGood').classList.toggle('on', kind === 'good');
+  $('evBad').classList.toggle('on', kind === 'bad');
+  previewEvent();
+}
+
+function resetEvent() {
+  $('evTpl').value = '';
+  $('evText').value = '';
+  $('evFull').value = 0;
+  $('evClean').value = 0;
+  $('evEnergy').value = 0;
+  $('evMood').value = 0;
+  $('evHearts').value = 0;
+  $('evItem').value = '';
+  previewEvent();
+}
+
+function collectEffects() {
+  var map = [
+    ['evFull', 'fullness', '饱食'],
+    ['evClean', 'clean', '清洁'],
+    ['evEnergy', 'energy', '精力'],
+    ['evMood', 'mood', '心情'],
+    ['evHearts', 'hearts', '爱心']
+  ];
+  var effects = {};
+  var parts = [];
+  for (var i = 0; i < map.length; i++) {
+    var raw = parseInt($(map[i][0]).value, 10) || 0;
+    if (raw !== 0) {
+      effects[map[i][1]] = raw;
+      parts.push(map[i][2] + ' ' + (raw > 0 ? '+' : '') + raw);
+    }
+  }
+  return { effects: effects, parts: parts };
+}
+
+function previewEvent() {
+  var c = collectEffects();
+  var item = $('evItem').value;
+  var bits = c.parts.slice();
+  if (item) bits.push('一件' + (RARITY_NAME[item] || item) + '的东西');
+  if (!bits.length) bits.push('什么都不变，只是多一条消息');
+  var kindName = EV_KIND === 'good' ? '好事' : '坏事';
+  $('evPreview').innerHTML = '<b>' + kindName + '</b> · 她会受到：' + esc(bits.join('，'));
 }
 
 function sendEvent() {
+  var c = collectEffects();
+  var text = $('evText').value.replace(/^\s+|\s+$/g, '');
+  if (!text) { alert('先写一句她遇到了什么'); return; }
   post('/api/admin/grant', {
     sid: sid, id: cur, kind: 'event',
     payload: {
       event: {
-        kind: $('evKind').value,
-        text: $('evText').value || '她今天有点不一样。',
-        effects: {
-          mood: parseInt($('evMood').value, 10) || 0,
-          fullness: parseInt($('evFull').value, 10) || 0
-        }
+        kind: EV_KIND,
+        text: text,
+        effects: c.effects,
+        itemRarity: EV_KIND === 'good' ? $('evItem').value : ''
       }
     }
-  }).then(function () { openPlayer(cur); });
+  }).then(function (d) {
+    if (d && d.error) { alert('没发出去：' + d.error); return; }
+    resetEvent();
+    refreshCurrent();
+  });
 }
 </script>
 </body>
