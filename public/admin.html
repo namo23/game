@@ -73,6 +73,16 @@ button.link:hover{background:#241E30;color:var(--ink)}
 .tab.on{background:rgba(124,92,246,.18);color:#C9B6FF;border-color:var(--violet-d)}
 .tab i{font-style:normal;color:var(--ink3);margin-left:5px;font-size:11px}
 .tab.on i{color:#A78BFA}
+
+/* 品质筛选 */
+.qtabs{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 6px}
+.qtab{padding:3px 11px;border-radius:11px;background:#221C2E;color:var(--ink3);font-size:11px;border:1px solid transparent}
+.qtab:hover{background:#2A2338;color:var(--ink2)}
+.qtab.on{background:rgba(124,92,246,.18);color:#C9B6FF;border-color:var(--violet-d)}
+.qtab[data-q="white"].on{background:rgba(201,194,188,.16);color:#DDD7D1;border-color:#8E8880}
+.qtab[data-q="green"].on{background:rgba(123,196,127,.16);color:var(--green);border-color:var(--green)}
+.qtab[data-q="blue"].on{background:rgba(106,169,233,.16);color:var(--blue);border-color:var(--blue)}
+.qtab[data-q="purple"].on{background:rgba(169,123,224,.18);color:var(--purple);border-color:var(--purple)}
 .tab.good{border-color:rgba(123,196,127,.5);color:#9BD9A0}
 .tab.bad{border-color:rgba(255,143,163,.5);color:#FFA6B6}
 
@@ -159,7 +169,8 @@ button.link:hover{background:#241E30;color:var(--ink)}
           <input id="starN" type="number" value="30" min="1" max="999" style="width:88px">
           <button class="g" onclick="grant('stars')">发星星</button>
         </div>
-        <div class="row" style="margin-top:8px">
+        <div class="qtabs" id="prizeQtabs"></div>
+        <div class="row" style="margin-top:2px">
           <select id="prizeSel" style="flex:1;min-width:240px"></select>
           <button class="g" onclick="grantItem()">塞一件进仓库</button>
         </div>
@@ -168,8 +179,9 @@ button.link:hover{background:#241E30;color:var(--ink)}
       <div class="card">
         <div class="sec">写信</div>
         <textarea id="mailText" rows="3" style="width:100%" placeholder="写点什么，她下次上线就能看到"></textarea>
-        <div class="row" style="margin-top:8px">
-          <select id="mailAttach"><option value="">不附东西</option></select>
+        <div class="qtabs" id="mailQtabs"></div>
+        <div class="row" style="margin-top:2px">
+          <select id="mailAttach" style="flex:1;min-width:200px"><option value="">不附东西</option></select>
           <button class="g" onclick="sendMail()">寄出</button>
         </div>
       </div>
@@ -301,23 +313,39 @@ function login() {
   });
 }
 
-// 按「吃的 / 用的 / 玩的」分组，组里品质从高到低
-function groupedOptions() {
+/* ---------------- 奖品下拉：按吃/用/玩分组 + 品质筛选 ---------------- */
+
+var QUALITY = [
+  { id: 'all', name: '全部' },
+  { id: 'white', name: '白' },
+  { id: 'green', name: '绿' },
+  { id: 'blue', name: '蓝' },
+  { id: 'purple', name: '紫' }
+];
+var Q_MAIL = 'all';
+var Q_PRIZE = 'all';
+
+// 只保留品质 = q 的（q 为 all 时全留），然后按类分组，组里品质从高到低
+function groupedOptions(q) {
   var order = { purple: 0, blue: 1, green: 2, white: 3 };
   var cats = [['food', '吃的'], ['care', '用的'], ['toy', '玩的']];
   var html = '';
+  var total = 0;
   for (var c = 0; c < cats.length; c++) {
     var list = [];
     for (var i = 0; i < PRIZES.length; i++) {
-      if (PRIZES[i].category === cats[c][0]) list.push(PRIZES[i]);
+      if (PRIZES[i].category !== cats[c][0]) continue;
+      if (q && q !== 'all' && PRIZES[i].rarity !== q) continue;
+      list.push(PRIZES[i]);
     }
+    if (!list.length) continue;
     list.sort(function (a, b) {
       var ra = order[a.rarity] == null ? 9 : order[a.rarity];
       var rb = order[b.rarity] == null ? 9 : order[b.rarity];
       if (ra !== rb) return ra - rb;
       return String(a.name).localeCompare(String(b.name), 'zh');
     });
-    if (!list.length) continue;
+    total += list.length;
     html += '<optgroup label="' + cats[c][1] + '（' + list.length + '）">';
     for (var j = 0; j < list.length; j++) {
       var p = list[j];
@@ -325,15 +353,46 @@ function groupedOptions() {
     }
     html += '</optgroup>';
   }
+  if (!total) html = '<option value="">这一档没有东西</option>';
   return html;
+}
+
+function qualityTabs(which, current) {
+  var html = '';
+  for (var i = 0; i < QUALITY.length; i++) {
+    var q = QUALITY[i];
+    html += '<button class="qtab' + (current === q.id ? ' on' : '') + '" data-q="' + q.id +
+      '" onclick="setQuality(\'' + which + '\',\'' + q.id + '\')">' + q.name + '</button>';
+  }
+  return html;
+}
+
+function setQuality(which, q) {
+  if (which === 'mail') { Q_MAIL = q; } else { Q_PRIZE = q; }
+  renderPrizeSelects();
+}
+
+function renderPrizeSelects() {
+  var keepMail = $('mailAttach').value;
+  var keepPrize = $('prizeSel').value;
+
+  $('mailQtabs').innerHTML = qualityTabs('mail', Q_MAIL);
+  $('prizeQtabs').innerHTML = qualityTabs('prize', Q_PRIZE);
+
+  $('mailAttach').innerHTML = '<option value="">不附东西</option>' + groupedOptions(Q_MAIL);
+  $('prizeSel').innerHTML = groupedOptions(Q_PRIZE);
+
+  // 尽量把原来的选择留住（筛选后不存在就落到第一项）
+  if (keepMail) $('mailAttach').value = keepMail;
+  if (keepPrize) $('prizeSel').value = keepPrize;
 }
 
 function loadPrizes() {
   post('/api/admin/prizes', { sid: sid }).then(function (d) {
     PRIZES = (d && d.prizes) || [];
-    var html = groupedOptions();
-    $('prizeSel').innerHTML = html;
-    $('mailAttach').innerHTML = '<option value="">不附东西</option>' + html;
+    Q_MAIL = 'all';
+    Q_PRIZE = 'all';
+    renderPrizeSelects();
   });
 }
 
