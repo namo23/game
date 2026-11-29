@@ -535,7 +535,7 @@
     gift: '送的',
     event: '她自己捡到的',
     mail: '从信里掉出来的',
-    admin: '他放进去的'
+    admin: 'Mn 放进去的'
   };
 
   function sourceText(from) {
