@@ -82,7 +82,13 @@
           <div class="vs-item is-empty" data-slot="3"></div>
         </div>
         <div class="cat-area">
-          <div class="cat-wrap" id="catWrap">
+          <div class="cat-sign" id="catSign">
+            <div class="sign-post"></div>
+            <div class="sign-board">
+              <div class="sign-line1" id="signLine1">在别人家串门中</div>
+              <div class="sign-line2">点这块木牌去找它</div>
+            </div>
+          </div>          <div class="cat-wrap" id="catWrap">
             <div class="bubble-slot" id="bubbleSlot"></div>
             <svg id="cat" class="cat" viewBox="0 0 240 280" aria-hidden="true">
               <ellipse class="cat-shadow" cx="120" cy="266" rx="64" ry="9"/>
@@ -136,7 +142,13 @@
             </svg>
           </div>
 
-          <div class="attrs" id="attrs">
+          <button class="chat-btn" id="btnChat" aria-label="聊天">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 5.5h16v10.5H9l-5 4z"/>
+              <path d="M8 10h8M8 13h5"/>
+            </svg>
+            <i class="chat-dot" id="chatDot"></i>
+          </button>          <div class="attrs" id="attrs">
             <div class="attr" data-attr="fullness">
               <span class="attr-name">饱食</span>
               <div class="attr-track"><i class="attr-fill"></i></div>
@@ -488,6 +500,20 @@
     <div class="note-read" id="noteReadText"></div>
     <div class="note-read-time" id="noteReadTime"></div>
     <button class="btn-primary btn-block" id="noteReadOk">收好了</button>
+  </div>
+</div>
+
+<!-- 房间聊天 -->
+<div class="overlay" id="chatOverlay">
+  <div class="prize-backdrop"></div>
+  <div class="chat-card">
+    <div class="chat-head" id="chatHead">聊天</div>
+    <div class="chat-body" id="chatBody"></div>
+    <div class="chat-input-row">
+      <input class="field-input" id="chatInput" type="text" maxlength="80" placeholder="说点什么">
+      <button class="btn-primary" id="chatSend">发</button>
+    </div>
+    <button class="btn-ghost btn-block" id="chatClose">关上</button>
   </div>
 </div>
 <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
