@@ -540,6 +540,9 @@
 
   function sourceText(from) {
     if (!from || !from.kind) return '你抽到的';
+    if (from.kind === 'visitdraw') {
+      return (from.name ? from.name : '朋友') + ' 为你抽到的'
+    }
     if (from.kind === 'gift') {
       return (from.name ? from.name : '朋友') + ' 送的';
     }
