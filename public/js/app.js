@@ -1082,6 +1082,15 @@
     $('visitOverlay').addEventListener('click', function (e) {
       if (e.target === this) UI.hideVisit();
     });
+    if (UI.el.visitFilters) {
+      UI.el.visitFilters.addEventListener('click', function (e) {
+        var c = closest(e.target, '[data-gcat]');
+        if (c) { UI.setGiftFilter('cat', c.getAttribute('data-gcat')); return; }
+        var q = closest(e.target, '[data-gq]');
+        if (q) { UI.setGiftFilter('q', q.getAttribute('data-gq')); }
+      });
+    }
+
     UI.el.visitGrid.addEventListener('click', function (e) {
       var giftBtn = closest(e.target, '[data-gift]');
       if (giftBtn) { sendGift(giftBtn.getAttribute('data-gift')); return; }
