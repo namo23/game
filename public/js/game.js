@@ -169,6 +169,8 @@
 
   function step(t) {
     if (!S.running) return;
+    // 第一次进来时用 rAF 自己的时间基准，别和 Date.now() 混
+    if (!S.startMs) { S.startMs = t; S.lastMs = t; }
     var dt = t - S.lastMs;
     if (dt < 0) dt = 0;
     if (dt > 100) dt = 100;
@@ -249,8 +251,10 @@
       S.running = true;
 
       resize();
-      S.startMs = now();
-      S.lastMs = S.startMs;
+      // 注意：requestAnimationFrame 给的是 performance.now() 基准的时间，
+      // 不能和 Date.now() 混用。这里留 0，等第一次 step 拿到 t 再定基准。
+      S.startMs = 0;
+      S.lastMs = 0;
       S.raf = root.requestAnimationFrame(step);
 
       var move = function (e) {
