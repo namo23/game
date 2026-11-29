@@ -41,6 +41,13 @@
     <!-- ---------------------------- 小屋 ---------------------------- -->
     <section class="view is-active" id="view-home">
       <div class="stage">
+        <button class="door-entry" id="btnDoor" aria-label="串门">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 20.5V3.5h11.5V20.5"/>
+            <path d="M3.5 20.5h17"/>
+            <path d="M14.6 12.2h.9"/>
+          </svg>
+        </button>
         <div class="giftbox-area">
           <div class="box-wrap" id="boxWrap">
             <div class="glow" id="boxGlow"></div>
@@ -429,6 +436,41 @@
     <button class="btn-primary btn-block" id="noteOk">发出去</button>
     <button class="btn-ghost btn-block" id="noteCancel">算了</button>
   </div>
+</div>
+
+<!-- 去谁家（房间列表） -->
+<div class="overlay" id="roomListOverlay">
+  <div class="prize-backdrop"></div>
+  <div class="pay-card">
+    <h3>去谁家坐坐</h3>
+    <p class="pay-sub">自家的在最上面</p>
+    <div class="room-list" id="roomList"></div>
+    <button class="btn-ghost btn-block" id="roomListClose">算了</button>
+  </div>
+</div>
+
+<!-- 串门中（别人的小屋） -->
+<div class="overlay visitroom-overlay" id="visitRoom">
+  <div class="vr-head">
+    <button class="door-entry is-open" id="btnDoorInRoom" aria-label="换一家">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4.5 20.5V3.5h9v17"/>
+        <path d="M13.5 20.5 19.5 7.5v13z"/>
+        <path d="M2 20.5h20"/>
+      </svg>
+    </button>
+    <div class="vr-title" id="vrTitle">在别人家</div>
+    <button class="vr-home" id="vrHome">回家</button>
+  </div>
+  <div class="vr-stage" id="vrStage">
+    <div class="vr-box" id="vrBox"></div>
+    <div class="vr-slot" data-slot="0"></div>
+    <div class="vr-slot" data-slot="1"></div>
+    <div class="vr-slot" data-slot="2"></div>
+    <div class="vr-slot" data-slot="3"></div>
+    <div class="vr-owner" id="vrOwner"></div>
+  </div>
+  <div class="vr-actions" id="vrActions"></div>
 </div>
 <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
 
