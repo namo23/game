@@ -1,131 +1,149 @@
 # Cloudflare 部署交接
 
-这份文件用于把现有联机项目交给负责部署或接入正式游戏的人。当前基础服务已经上线并通过 6 人同时在线测试。
+这份文件说明 `game` 这个 Worker 现在跑的是什么、怎么改、怎么验。
 
 ## 线上信息
 
 | 项目 | 值 |
 | --- | --- |
 | 线上地址 | <https://game.moun23.workers.dev/> |
+| 控制端 | <https://game.moun23.workers.dev/admin> |
 | 源码仓库 | <https://github.com/namo23/game> |
 | 生产分支 | `main` |
 | Cloudflare Worker | `game` |
-| Worker 子域 | `game.moun23.workers.dev` |
-| 仓库根目录 | `/` |
 | Build command | 不填写 |
 | Deploy command | `npx wrangler deploy` |
 
-推送到 GitHub 的 `main` 分支后，Cloudflare Workers Builds 会自动构建并部署。
+推送到 `main` 后，Cloudflare Workers Builds 会自动构建并部署。
 
-## 游戏文件放置位置
+---
 
-### 前端
+## 现在部署的是什么
 
-把网页游戏入口和静态资源放进 `public/`：
+**gift**——一个给女朋友做的养猫小游戏。前端在 `public/`，后端在 `src/index.js`。
 
 ```text
 public/
-├── index.html
-├── styles.css
-├── game.js
-└── assets/
+├── index.html          游戏入口
+├── admin.html          控制端（只有你知道口令）
+├── css/style.css
+└── js/
+    ├── data.js         品质、36 件奖品、台词、事件
+    ├── logic.js        纯逻辑：属性、撸猫、抽奖、事件、指令
+    ├── store.js        本地存档（localStorage）
+    ├── audio.js        合成音效
+    ├── net.js          请求层（同源 XHR / APK 走原生桥）
+    ├── game.js         接星星小游戏
+    ├── ui.js           渲染
+    └── app.js          主逻辑
 ```
 
-Cloudflare 会通过 `env.ASSETS` 提供这些文件。图片、音频、模型等资源应放在 `public/assets/` 或其他 `public/` 子目录中，并使用相对路径引用。
+**存档在玩家手机/浏览器的 localStorage 里，服务器只当中转站**：存一份快照给好友看、存收件箱消息、存控制端指令。断网也能完整玩。
 
-### 联机后端
+## 路由
 
-当前后端位于 `src/index.js`：
+| 路径 | 作用 |
+| --- | --- |
+| `/` | 游戏（静态资源，`env.ASSETS`） |
+| `/admin` | 控制端页面（口令保护，数据走 `/api/admin/*`） |
+| `/health` | 健康检查，返回 `{"ok":true}` |
+| `/api/*` | 玩家接口，全部进 `Hub` 这个 Durable Object |
+| `/ws?room=&name=` | 原来那个星星房间 demo，`StarRoom`，保留没动 |
 
-- 普通网页请求交给 `env.ASSETS`
-- `/ws` WebSocket 请求进入名为 `GAME_ROOM` 的 Durable Object
-- 每个房间码对应一个独立 Durable Object
+### 玩家接口（都走 `Hub`）
 
-现有演示协议：
+`register` / `sync` / `friend/request` / `friend/accept` / `friend/list` / `room` / `visit` / `gift` / `mail/send` / `inbox/ack`
+
+### 控制端接口（要 `sid`）
+
+`admin/login` / `admin/players` / `admin/player` / `admin/grant` / `admin/rebind` / `admin/prizes`
+
+## 数据在哪
+
+`Hub` 这个 Durable Object 里，用它的 SQLite storage：
 
 ```text
-连接：wss://game.moun23.workers.dev/ws?room=房间码&name=玩家名
-
-客户端发送：
-{"type":"hello"}
-{"type":"move","x":123.4,"y":456.7}
-
-服务端发送：
-{"type":"welcome","id":"玩家ID","world":{"width":960,"height":540}}
-{"type":"snapshot","players":[],"stars":[],"serverTime":0}
+players     每个玩家：id / token / 昵称 / 猫名 / 快照 / 最近在线
+friends     好友关系（pending / friend）
+inbox       收件箱事件（串门、赠礼、信件、控制端给的东西）
+commands    控制端下的抽奖指令（提前 / 延后）
+transferred 已经转手过的礼物 uid（一件只能送一次）
+quota       每日配额（串门 6 / 送礼 5 / 带附件信 3）
+meta        控制端口令
 ```
 
-正式游戏可以直接复用这个 WebSocket 通道，在 `webSocketMessage()` 中把 `move` 替换为你的游戏操作、状态同步或事件广播。如果游戏继续使用现有移动同步，则无需修改后端。
+`Hub` 是单实例（`idFromName("hub")`），几个人玩完全够。要扩到很多人，再按玩家分片。
 
-## Cloudflare 配置
+## 控制端口令
 
-配置文件是 `wrangler.jsonc`。已经配置：
+两种方式，选一个：
 
-- Durable Object 绑定：`GAME_ROOM` -> `StarRoom`
-- SQLite Durable Object migration：`v1`
-- 静态资源绑定：`ASSETS`
-- 自动生成 `workers.dev` 地址
-- 日志观测
+1. **第一次打开 `/admin`** 时输入一个口令，它就被设成正式口令（只在 Hub 创建后 10 分钟内允许）。
+2. 在 Cloudflare 控制台给 Worker 加环境变量 `ADMIN_PASSWORD`（推荐，永久生效，换机器也不丢）。
 
-生产环境已经使用了 migration `v1`。除非正式游戏新增或重命名 Durable Object 类，否则不要删除或重复使用这个 migration tag。
+忘了口令：在控制台的 Durable Objects 里清掉 `meta` 表里的 `admin_password`，或者直接加 `ADMIN_PASSWORD`。
 
 ## 本地验证
 
-需要 Node.js 20 或更高版本：
-
 ```powershell
 npm install
-npm run check
-npm run dev
+npm run check          # 语法检查
+npm run dev            # 本地起一个 Worker（默认 8787）
 ```
 
-打开终端显示的本地地址。再打开一个无痕窗口，输入相同房间码即可测试多人联机。
+然后：
 
-## 部署流程
+- 打开 <http://127.0.0.1:8787/> —— 应该看到白猫和礼盒，第一次会让你起名字
+- 打开 <http://127.0.0.1:8787/admin> —— 第一次进去就是设置口令
+- 再开一个无痕窗口，用第二个身份注册，互相加好友（设置里填对方 8 位 ID），然后去「房间」页串门
 
-在仓库根目录执行：
+也可以跑冒烟脚本：
+
+```powershell
+node scripts/smoke-ui.mjs      # 打开页面、等自动注册、看有没有 JS 报错、截图
+```
+
+## 部署
 
 ```powershell
 git add .
-git commit -m "deploy game update"
+git commit -m "deploy gift update"
 git push origin main
 ```
 
-Cloudflare 会自动执行：
+Cloudflare 自动执行 `npx wrangler deploy`。或者在控制台 `Workers & Pages` → `game` → `Deployments` 等最新构建变 `Ready`。
 
-```text
-npx wrangler deploy
+**如果你的网络连不上 github.com**（这台机器就连不上），可以用 GitHub API 推：
+
+```powershell
+$env:GITHUB_TOKEN = 'ghp_...'   # 有 repo 写权限的 token
+node scripts/push.mjs           # 只提交变更的文件
 ```
-
-如果由 Cloudflare 控制台操作，进入 `Workers & Pages` -> `game` -> `Deployments`，等待最新构建显示 `Ready`。
 
 ## 验收清单
 
-1. 打开 <https://game.moun23.workers.dev/>。
-2. 输入昵称和房间码并进入房间。
-3. 用第二个浏览器或无痕窗口输入同一个房间码。
-4. 确认双方玩家、位置和操作状态同步。
-5. 用 6 个窗口同时进入同一房间，确认人数显示为 6。
-6. 确认 Cloudflare 最新构建状态是 `Ready`。
+1. 打开 <https://game.moun23.workers.dev/>，看到白猫和礼盒。
+2. 起个名字，点礼盒能抽出一件东西（白 / 绿 / 蓝 / 紫）。
+3. 点猫能摸，四条属性条（饱食 / 清洁 / 精力 / 心情）会动。
+4. 18 点以后右上角「接星星」能进去玩。
+5. 打开 `/admin`，设一个口令，能看到刚才那个玩家的猫和仓库。
+6. 在控制端点「发爱心」，回到游戏点设置里的「立即同步」，爱心到账。
+7. 用两个浏览器（或手机 + 电脑）各自注册，互相加好友，进「房间」看到两只猫，串门后对方下次同步能看到消息。
+8. `/health` 返回 `{"ok":true}`。
 
-也可以运行自动联机测试：
-
-```powershell
-npm run smoke -- https://game.moun23.workers.dev
-```
+> 原来的「6 人同时进同一个房间」是那个星星 demo 的验收标准。gift 的房间是**最多 4 只猫**（设计如此），所以那条不适用。`/ws` 仍然可以拿来做 6 人测试，但前端不再连它。
 
 ## 限制
 
 Cloudflare Workers 不是 Linux VPS：
 
-- 不支持 Docker、SSH 或常驻完整 Node.js 进程。
-- 后端运行 JavaScript/TypeScript Worker。
-- 需要原生数据库、后台常驻任务或任意系统依赖的游戏应改部署到普通 VPS。
-- 大型游戏资源应先确认 Cloudflare 静态资源大小限制。
+- 不支持 Docker、SSH、常驻完整 Node.js 进程。
+- 后端只能跑 JS/TS Worker；数据只能用 Durable Object / D1 / KV / R2。
+- 需要原生数据库或者后台定时任务的东西要另想办法（gift 目前用不到，它全部是请求驱动的）。
+- Durable Objects 有单实例吞吐上限，几个人玩没问题。
+- `workers.dev` 域名在国内部分网络下不稳定，如果她那边打不开，可以绑自定义域名。
 
 ## 交接文字
-
-可以直接把下面这段发给负责部署的人：
 
 ```text
 请按 https://github.com/namo23/game/blob/main/DEPLOYMENT.md 接入并部署游戏。
@@ -133,6 +151,5 @@ Cloudflare Workers 不是 Linux VPS：
 源码分支：main
 Worker 名称：game
 推送 main 后由 Cloudflare 自动执行 npx wrangler deploy。
-现有 WebSocket 入口：/ws?room=房间码&name=玩家名
-部署完成后请用同一房间码测试至少 6 人同时在线。
+部署完成后打开 / 看到白猫、/admin 能进控制端，就算通过。
 ```
