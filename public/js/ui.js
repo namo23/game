@@ -792,6 +792,8 @@
       html += '<div class="mail-text">' + esc(m.text) + '</div>';
       if (p) {
         html += '<div class="mail-prize">' + iconSvg(p.icon) + esc(p.name) + '<b class="mail-go">›</b></div>';
+      } else if (m.kind === 'visit' && m.text && m.text.indexOf('字条') >= 0) {
+        html += '<div class="mail-prize">看字条<b class="mail-go">›</b></div>';
       }
       html += '</div>';
       return html;
@@ -974,6 +976,25 @@
         slots[i].classList.remove('is-empty');
         slots[i].innerHTML = this._miniCat + '<div class="vr-name">' + esc(v.name) + '</div>';
       }
+    },
+    /* ------------------------------------------------------ 读字条 */
+
+    showNoteRead: function (note) {
+      if (!this.el.noteReadText) {
+        this.el.noteReadText = doc.getElementById('noteReadText');
+        this.el.noteReadFrom = doc.getElementById('noteReadFrom');
+        this.el.noteReadTime = doc.getElementById('noteReadTime');
+        this.el.noteReadOverlay = doc.getElementById('noteReadOverlay');
+      }
+      this.el.noteReadFrom.textContent = note.from ? (note.from + ' 留下的') : '有人留下的';
+      this.el.noteReadText.textContent = note.text || '';
+      this.el.noteReadTime.textContent = note.timeMs ? Logic.formatDateTime(note.timeMs) : '';
+      this.el.noteReadOverlay.classList.add('is-open');
+    },
+
+    hideNoteRead: function () {
+      var o = doc.getElementById('noteReadOverlay');
+      if (o) o.classList.remove('is-open');
     },
     /* ------------------------------------------------------ 小红点 */
 
