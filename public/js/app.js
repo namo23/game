@@ -458,7 +458,11 @@
   function refreshSyncLabel() {
     var el = $('syncState');
     if (!el) return;
-    if (!state.net.playerId) { el.textContent = '还没连上'; return; }
+    if (!state.net.playerId) {
+      // 没拿到 ID 时也要把错误露出来，不然真机上完全看不出原因
+      el.textContent = state.net.lastError ? ('错误：' + state.net.lastError) : '还没连上';
+      return;
+    }
     if (state.net.lastError) {
       var mins = Math.round((Date.now() - state.net.lastErrorMs) / 60000);
       el.textContent = '错误：' + state.net.lastError + '（' + mins + ' 分钟前）';
