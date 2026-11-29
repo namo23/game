@@ -976,9 +976,9 @@
       }
     }
 
-    // 聊天按钮：只有在房间里才出现
+    // 聊天区常驻：没人时也能留言，等人来了再看
     var chatBtn = btnChat;
-    if (chatBtn) chatBtn.classList.toggle('is-hidden', !currentRoom);
+    if (chatBtn) chatBtn.classList.remove('is-hidden');
   }
 
 
@@ -1191,7 +1191,7 @@
     if (!body) return;
     var head = $('chatHead');
     if (head) {
-      head.innerHTML = '聊天' + (currentRoom ? '<span>' + (currentRoom.isOwner ? '我家' : '在 ' + currentRoom.ownerName + ' 家') + '</span>' : '');
+      head.innerHTML = '聊天<span>' + (currentRoom && !currentRoom.isOwner ? '在 ' + currentRoom.ownerName + ' 家' : '我家客厅') + '</span>';
     }
     if (!roomChat.length) {
       body.innerHTML = '<div class="chat-empty">还没人说话。有人来串门时这里会有提示。</div>';
@@ -1204,7 +1204,7 @@
       if (m.kind === 'join' || m.kind === 'leave') cls += ' is-sys';
       else if (m.fromId === state.net.playerId) cls += ' is-me';
       html += '<div class="' + cls + '">';
-      if (m.kind === 'talk') html += '<div class="who">' + esc(m.name) + '</div>';
+      if (m.kind === 'talk') html += '<div class="who">' + (m.fromId === state.net.playerId ? '我' : esc(m.name)) + '</div>';
       html += '<div class="what">' + esc(m.text) + '</div></div>';
     }
     body.innerHTML = html;
@@ -1212,7 +1212,6 @@
   }
 
   function openChat() {
-    if (!currentRoom) { UI.toast('要先在谁的家里'); return; }
     renderChat();
     $('chatOverlay').classList.add('is-open');
     if ($('chatDot')) $('chatDot').classList.remove('is-on');
