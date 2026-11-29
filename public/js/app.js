@@ -172,6 +172,7 @@
 
     lastPrize = res.item;
     save();
+    syncNow(true);
     updateTop(true);
     if (view === 'pity') UI.renderPity(state);
 
@@ -431,8 +432,13 @@
     });
   }
 
+  var lastSyncAt = 0;
+
   function syncNow(silent, cb) {
     if (!Net) { if (cb) cb('no-net'); return; }
+    var nowTs = Date.now();
+    if (silent && nowTs - lastSyncAt < 20000) { if (cb) cb('throttled'); return; }
+    lastSyncAt = nowTs;
 
     var go = function () {
       Net.api(state, '/api/sync', {
@@ -808,6 +814,7 @@
       if (err) { UI.toast('没送出去，等会儿再试'); return; }
       state.daily.visits = (state.daily.visits | 0) + 1;
       save();
+      syncNow(true);
       UI.toast('她下次上线会看到');
       vibrate(10);
     });
@@ -839,6 +846,7 @@
       state.hearts -= 1;
       state.daily.giftsSent = (state.daily.giftsSent | 0) + 1;
       save();
+      syncNow(true);
       updateTop(true);
       UI.hideGiftPicker();
       UI.toast('送出去了');
@@ -1298,7 +1306,7 @@
     if (Net) {
       setNet(false, '');
       root.setTimeout(function () { syncNow(true); }, 1200);
-      syncTimer = root.setInterval(function () { syncNow(true); }, 300000);
+      syncTimer = root.setInterval(function () { syncNow(true); }, 60000);
     } else {
       UI.setNet(false, '离线');
     }
