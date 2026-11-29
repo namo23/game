@@ -301,15 +301,37 @@ function login() {
   });
 }
 
+// 按「吃的 / 用的 / 玩的」分组，组里品质从高到低
+function groupedOptions() {
+  var order = { purple: 0, blue: 1, green: 2, white: 3 };
+  var cats = [['food', '吃的'], ['care', '用的'], ['toy', '玩的']];
+  var html = '';
+  for (var c = 0; c < cats.length; c++) {
+    var list = [];
+    for (var i = 0; i < PRIZES.length; i++) {
+      if (PRIZES[i].category === cats[c][0]) list.push(PRIZES[i]);
+    }
+    list.sort(function (a, b) {
+      var ra = order[a.rarity] == null ? 9 : order[a.rarity];
+      var rb = order[b.rarity] == null ? 9 : order[b.rarity];
+      if (ra !== rb) return ra - rb;
+      return String(a.name).localeCompare(String(b.name), 'zh');
+    });
+    if (!list.length) continue;
+    html += '<optgroup label="' + cats[c][1] + '（' + list.length + '）">';
+    for (var j = 0; j < list.length; j++) {
+      var p = list[j];
+      html += '<option value="' + p.id + '">' + esc(p.name) + ' · ' + (RARITY_NAME[p.rarity] || p.rarity) + '</option>';
+    }
+    html += '</optgroup>';
+  }
+  return html;
+}
+
 function loadPrizes() {
   post('/api/admin/prizes', { sid: sid }).then(function (d) {
     PRIZES = (d && d.prizes) || [];
-    var html = '';
-    for (var i = 0; i < PRIZES.length; i++) {
-      var p = PRIZES[i];
-      html += '<option value="' + p.id + '">' + esc(p.name) + ' · ' + (RARITY_NAME[p.rarity] || p.rarity) +
-        ' · ' + (CAT_NAME[p.category] || p.category) + '</option>';
-    }
+    var html = groupedOptions();
     $('prizeSel').innerHTML = html;
     $('mailAttach').innerHTML = '<option value="">不附东西</option>' + html;
   });
