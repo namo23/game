@@ -506,6 +506,11 @@
           snapshot: f.snapshot || null
         };
       });
+      // 别人发的、等我同意的请求
+      state.friendRequests = (data.pending || []).map(function (p) {
+        return { id: p.id, nick: p.nick || '', createdMs: p.createdMs || 0 };
+      });
+
       // 未同意的请求转为提示
       var pending = data.pending || [];
       for (var p = 0; p < pending.length; p++) {
@@ -867,6 +872,7 @@
     $('swHaptics').setAttribute('aria-checked', state.settings.haptics ? 'true' : 'false');
     $('sheetFoot').textContent = 'gift · v2\n记录存在这台手机上，联网只是让它能被看见';
     refreshSyncLabel();
+    renderFriendRequests();
     $('settingsOverlay').classList.add('is-open');
   }
 
@@ -890,6 +896,19 @@
     $('settingsOverlay').classList.remove('is-open');
   }
 
+  function renderFriendRequests() {
+    var host = $('friendRequests');
+    if (!host) return;
+    var list = state.friendRequests || [];
+    if (!list.length) { host.innerHTML = ''; return; }
+    var html = '<div class="field-label">想加你好友（点一下就同意）</div>';
+    for (var i = 0; i < list.length; i++) {
+      var f = list[i];
+      html += '<button class="row-btn" data-accept="' + f.id + '">' +
+        (f.nick || '有人') + ' 想加你好友 <span>' + f.id + '</span></button>';
+    }
+    host.innerHTML = html;
+  }
   function doExport() {
     var ok = Store.exportFile(state);
     UI.toast(ok ? '存档已导出到「下载」目录' : '导出失败了');
@@ -1202,6 +1221,18 @@
 
     $('btnSync').addEventListener('click', function () { syncNow(false); });
 
+    $('friendRequests').addEventListener('click', function (e) {
+      var btn = closest(e.target, '[data-accept]');
+      if (!btn) return;
+      var fid = btn.getAttribute('data-accept');
+      Net.api(state, '/api/friend/accept', { fromId: fid }, function (err, data) {
+        if (err || !data || data.error) { UI.toast('没同意成功，等会儿再试'); return; }
+        UI.toast('你们现在是好友了');
+        syncNow(false);
+        closeSettings();
+      });
+    });
+
     $('btnAddFriend').addEventListener('click', function () {
       if (!state.net.token) { UI.toast('先同步一次，拿到你的 ID'); return; }
       $('friendOverlay').classList.add('is-open');
@@ -1223,6 +1254,7 @@
         $('friendOverlay').classList.remove('is-open');
         state.friends.push({ id: id, nick: '', catName: '', status: 'pending', lastSeenMs: 0, snapshot: null });
         save();
+        syncNow(true);
       });
     });
 
