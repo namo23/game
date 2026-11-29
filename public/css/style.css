@@ -1990,3 +1990,37 @@ button { border: none; background: none; cursor: pointer; }
   color: #C9BFB6;
   line-height: 1;
 }
+/* ==========================================================================
+   串门：小屋页里的访客（礼盒四角）
+   ========================================================================== */
+
+.visit-slots { position: absolute; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; }
+.vs-item {
+  position: absolute;
+  width: 17%;
+  max-width: 78px;
+  text-align: center;
+}
+.vs-item svg { width: 100%; height: auto; display: block; }
+.vs-item .vs-name {
+  font-size: 10px;
+  color: #A69C94;
+  margin-top: -6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* 左下 / 右下 在礼盒下方两侧；右上 / 左上 在礼盒上方两侧 */
+.vs-item[data-slot="0"] { left: 2%; top: 30%; }    /* 左下：第 1 个来的 */
+.vs-item[data-slot="1"] { right: 2%; top: 30%; }   /* 右下：第 2 个 */
+.vs-item[data-slot="2"] { right: 14%; top: 13%; }  /* 右上：第 3 个 */
+.vs-item[data-slot="3"] { left: 14%; top: 13%; }   /* 左上：第 4 个 */
+.vs-item.is-empty { display: none; }
+
+/* 串门中：猫下面那行字换成「在 XX 家」 */
+.cat-area .visiting-tag {
+  margin-top: 6px;
+  text-align: center;
+  font-size: 11.5px;
+  color: #FF8FA3;
+}
