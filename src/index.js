@@ -298,7 +298,8 @@ export class Hub extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS players (
       id TEXT PRIMARY KEY, token TEXT NOT NULL, nick TEXT, cat_name TEXT,
       created_ms INTEGER, snapshot_json TEXT, snapshot_ms INTEGER,
-      seen_ms INTEGER, merged_into TEXT, last_error TEXT, last_error_ms INTEGER
+      seen_ms INTEGER, merged_into TEXT, last_error TEXT, last_error_ms INTEGER,
+      room_owner TEXT, room_joined_ms INTEGER
     )`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS friends (
       a TEXT, b TEXT, status TEXT, created_ms INTEGER, PRIMARY KEY (a, b)
@@ -320,6 +321,9 @@ export class Hub extends DurableObject {
       PRIMARY KEY (player_id, date_key)
     )`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`);
+    // 老库补列（列已存在时会抛错，忽略）
+    try { this.sql.exec(`ALTER TABLE players ADD COLUMN room_owner TEXT`); } catch { /* 已存在 */ }
+    try { this.sql.exec(`ALTER TABLE players ADD COLUMN room_joined_ms INTEGER`); } catch { /* 已存在 */ }
   }
 
   /* ---------------- 查询辅助 ---------------- */
@@ -419,6 +423,10 @@ export class Hub extends DurableObject {
       if (path === "/api/gift") return json(this.gift(body, me));
       if (path === "/api/mail/send") return json(this.mailSend(body, me));
       if (path === "/api/inbox/ack") return json(this.inboxAck(body, me));
+      if (path === "/api/room/enter") return json(this.roomEnter(body, me));
+      if (path === "/api/room/leave") return json(this.roomLeave(body, me));
+      if (path === "/api/room/state") return json(this.roomState(body, me));
+      if (path === "/api/room/drop") return json(this.roomDrop(body, me));
 
       return json({ error: "not-found" }, 404);
     } catch (error) {
@@ -653,6 +661,99 @@ export class Hub extends DurableObject {
     return { ok: true };
   }
 
+  /* ---------------- 房间（串门） ---------------- */
+
+  roomEnter(body, me) {
+    const ownerId = normalizeId(body.ownerId);
+    if (!ownerId || ownerId === me.id) {
+      this.sql.exec("UPDATE players SET room_owner = NULL, room_joined_ms = 0 WHERE id = ?", me.id);
+      return { ok: true, ownerId: me.id };
+    }
+    const owner = this.playerById(ownerId);
+    if (!owner) return { error: "no-player" };
+    if (!this.isFriend(me.id, ownerId)) return { error: "not-friend" };
+
+    const mine = this.one("SELECT room_owner FROM players WHERE id = ?", me.id);
+    const already = mine && mine.room_owner === ownerId;
+
+    if (!already) {
+      const row = this.one(
+        "SELECT COUNT(*) AS c FROM players WHERE room_owner = ? AND id != ? AND seen_ms > ?",
+        ownerId, ownerId, nowMs() - 5 * 60 * 1000
+      );
+      if (row && Number(row.c) >= 4) return { error: "room-full" };
+    }
+
+    this.sql.exec("UPDATE players SET room_owner = ?, room_joined_ms = ? WHERE id = ?",
+      ownerId, nowMs(), me.id);
+    return { ok: true, ownerId: ownerId };
+  }
+
+  roomLeave(body, me) {
+    this.sql.exec("UPDATE players SET room_owner = NULL, room_joined_ms = 0 WHERE id = ?", me.id);
+    return { ok: true };
+  }
+
+  roomState(body, me) {
+    const mine = this.one("SELECT room_owner FROM players WHERE id = ?", me.id);
+    const ownerId = (mine && mine.room_owner) ? mine.room_owner : me.id;
+    const owner = this.playerById(ownerId) || me;
+    const isOwner = owner.id === me.id;
+
+    let ownerSnap = null;
+    if (owner.snapshot_json) {
+      try { ownerSnap = publicSnapshot(JSON.parse(owner.snapshot_json)); } catch { ownerSnap = null; }
+    }
+
+    const visitors = [];
+    const cutoff = nowMs() - 5 * 60 * 1000;
+    for (const row of this.sql.exec(
+      "SELECT id, nick, cat_name, room_joined_ms, snapshot_json FROM players WHERE room_owner = ? AND id != ? AND seen_ms > ? ORDER BY room_joined_ms ASC LIMIT 4",
+      ownerId, ownerId, cutoff
+    ).toArray()) {
+      let snap = null;
+      if (row.snapshot_json) {
+        try { snap = publicSnapshot(JSON.parse(row.snapshot_json)); } catch { snap = null; }
+      }
+      visitors.push({
+        id: row.id,
+        nick: row.nick || "",
+        catName: row.cat_name || "",
+        joinedMs: row.room_joined_ms || 0,
+        snapshot: snap
+      });
+    }
+
+    return {
+      ok: true,
+      owner: {
+        id: owner.id,
+        nick: owner.nick || "",
+        catName: owner.cat_name || "",
+        snapshot: ownerSnap
+      },
+      visitors: visitors,
+      me: { id: me.id, isOwner: isOwner },
+      serverMs: nowMs()
+    };
+  }
+
+  // 在别人家抽到的东西，塞进主人的仓库
+  roomDrop(body, me) {
+    const ownerId = normalizeId(body.ownerId);
+    const prizeId = String(body.prizeId || "");
+    if (!PRIZE_MAP[prizeId]) return { error: "bad-prize" };
+    if (!ownerId || ownerId === me.id) return { error: "self" };
+    const mine = this.one("SELECT room_owner FROM players WHERE id = ?", me.id);
+    if (!mine || mine.room_owner !== ownerId) return { error: "not-in-room" };
+    if (!this.playerById(ownerId)) return { error: "no-player" };
+    this.pushInbox(ownerId, me.id, "item", {
+      prizeId: prizeId,
+      uid: newMsgId("v"),
+      fromVisit: true
+    });
+    return { ok: true };
+  }
   /* ---------------- 控制端 ---------------- */
 
   checkSid(sid) {
