@@ -352,8 +352,8 @@
     </div>
     <div class="sheet-body">
       <label class="field">
-        <span class="field-label">她的名字</span>
-        <input class="field-input" id="nameInput" type="text" maxlength="16" placeholder="她叫什么">
+        <span class="field-label">它的名字</span>
+        <input class="field-input" id="nameInput" type="text" maxlength="16" placeholder="它叫什么">
       </label>
 
       <div class="switch-row">
@@ -372,10 +372,7 @@
         <span class="field-label">我的 ID</span>
         <input class="field-input" id="playerId" type="text" readonly placeholder="还没连上">
       </label>
-      <label class="field">
-        <span class="field-label">我的昵称</span>
-        <input class="field-input" id="nickInput" type="text" maxlength="12" placeholder="你叫什么">
-      </label>
+
       <label class="field">
         <span class="field-label">服务器地址</span>
         <input class="field-input" id="serverInput" type="text" placeholder="http://IP:8742">
@@ -420,6 +417,19 @@
 </div>
 
 <!-- 导入存档用的文件选择 -->
+
+<!-- 留张字条 -->
+<div class="overlay" id="noteOverlay">
+  <div class="prize-backdrop"></div>
+  <div class="pay-card">
+    <h3>留张字条</h3>
+    <p class="pay-sub" id="noteSub">最多 40 个字，她下次打开就能看到</p>
+    <textarea class="field-input note-area" id="noteInput" rows="3" maxlength="40" placeholder="想说的话"></textarea>
+    <div class="note-count"><span id="noteCount">0</span> / 40</div>
+    <button class="btn-primary btn-block" id="noteOk">发出去</button>
+    <button class="btn-ghost btn-block" id="noteCancel">算了</button>
+  </div>
+</div>
 <input type="file" id="fileInput" accept=".json,application/json" style="display:none">
 
 <div id="toast" class="toast"></div>
