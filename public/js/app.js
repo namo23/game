@@ -52,6 +52,11 @@
     return null;
   }
 
+  function clip(s) {
+    var v = String(s == null ? '' : s);
+    return v.length > 24 ? v.slice(0, 24) + '…' : v;
+  }
+
   function esc(s) {
     return String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -879,9 +884,17 @@
       // 失败也要继续排下一次：启动时 token 还没到手，第一次必然失败
       if (err || !data || data.error) { scheduleWatch(); return; }
 
+      var prevLen = roomChatSeen;
       roomChat = data.chat || [];
-      var grew = roomChat.length > roomChatSeen;
+      var grew = roomChat.length > prevLen;
       roomChatSeen = roomChat.length;
+      // 别人刚说的话，在猫旁边冒个气泡
+      if (grew) {
+        var lastChat = roomChat[roomChat.length - 1];
+        if (lastChat && lastChat.kind === 'talk' && lastChat.fromId !== state.net.playerId) {
+          UI.bubble((lastChat.name || '有人') + '：' + clip(lastChat.text));
+        }
+      }
       var chatOpen = $('chatOverlay') && $('chatOverlay').classList.contains('is-open');
       if (chatOpen) renderChat();
       else if (grew && $('chatDot')) $('chatDot').classList.add('is-on');
@@ -1235,6 +1248,9 @@
       roomChat = data.chat || roomChat;
       roomChatSeen = roomChat.length;
       renderChat();
+      // 发完把面板收起来，让猫旁边的气泡露出来
+      closeChat();
+      UI.bubble('「' + clip(text) + '」');
     });
   }
   /* ---------------------------------------------------------- 设置 */
