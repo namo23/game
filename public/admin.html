@@ -212,7 +212,7 @@ button.link:hover{background:#241E30;color:var(--ink)}
         </div>
 
         <div class="row">
-          <select id="evItem">
+          <select id="evItem" style="flex:1;min-width:190px">
             <option value="">顺便给她一件东西…</option>
             <option value="white">随便一件白的</option>
             <option value="green">随便一件绿的</option>
@@ -366,7 +366,7 @@ function refreshPlayers() {
     for (var i = 0; i < list.length; i++) {
       var p = list[i];
       var m = p.seenMs ? Math.round((Date.now() - p.seenMs) / 60000) : -1;
-      var label = (p.catName || p.id) + (m >= 0 ? ' · ' + m + '分钟前' : '');
+      var label = (p.catName || '未命名') + (m >= 0 ? ' · ' + m + '分钟前' : '');
       html += '<button class="tab' + (cur === p.id ? ' on' : '') + '" onclick="openPlayer(\'' + p.id + '\')">' +
         esc(label) + '<i>' + p.id + '</i></button>';
     }
