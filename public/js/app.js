@@ -36,6 +36,9 @@
   var starPlaying = false;
   var currentRoom = null;
   var roomPollTimer = null;
+  var watchTimer = null;
+  var roomChat = [];
+  var roomChatSeen = 0;
 
   /* ---------------------------------------------------------- 小工具 */
 
@@ -47,6 +50,11 @@
       el = el.parentNode;
     }
     return null;
+  }
+
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
   function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
@@ -88,8 +96,12 @@
     var w = UI.el.catWrap;
     if (!w) return;
     w.classList.toggle('is-sleeping', sleeping);
-    UI.renderAttrs(state);
-    UI.renderBond(state, sleeping);
+    if (currentRoom && !currentRoom.isOwner) {
+      UI.renderAttrs({ cat: currentRoom.ownerCat || state.cat });
+    } else {
+      UI.renderAttrs(state);
+      UI.renderBond(state, sleeping);
+    }
   }
 
   function renderAll() {
@@ -825,12 +837,12 @@
     UI.renderRoomList(list);
   }
 
-  function enterRoomAt(ownerId) {
+  function enterRoomAt(ownerId, viaSign) {
     $('roomListOverlay').classList.remove('is-open');
     if (!ownerId) return;
     if (ownerId === state.net.playerId) { leaveRoomToHome(); return; }
 
-    Net.api(state, '/api/room/enter', { ownerId: ownerId }, function (err, data) {
+    Net.api(state, '/api/room/enter', { ownerId: ownerId, viaSign: !!viaSign }, function (err, data) {
       if (err || !data || data.error) {
         UI.toast(data && data.error === 'room-full' ? '这家已经挤满了' : '进不去，等会儿再试');
         return;
@@ -840,12 +852,13 @@
   }
 
   function startVisitRoom(ownerId) {
-    currentRoom = { ownerId: ownerId, isOwner: false, ownerName: '', visitors: [], ownerCat: null };
+    currentRoom = {
+      ownerId: ownerId, isOwner: false, ownerName: '', visitors: [],
+      ownerCat: null, outAt: null
+    };
     switchView('home');
-    pollRoom();
-    if (roomPollTimer) root.clearInterval(roomPollTimer);
-    roomPollTimer = root.setInterval(pollRoom, 5000);
-    renderHomeMode();
+    // 先拉数据、拿到主人的属性再渲染，避免属性条先显示自己的再跳变
+    watchRoom();
   }
 
   function leaveRoomToHome() {
@@ -857,11 +870,19 @@
     renderHomeMode();
   }
 
-  // 小屋页每 5 秒问一次：我在谁家、谁在我家
+  // 小屋页定期问一次：我在谁家、谁在我家、房间里聊了什么
   function watchRoom() {
     if (!state.net.token) return;
-    Net.api(state, '/api/room/state', {}, function (err, data) {
-      if (err || !data || data.error) return;
+    Net.api(state, '/api/room/state', { chatLimit: 15 }, function (err, data) {
+      // 失败也要继续排下一次：启动时 token 还没到手，第一次必然失败
+      if (err || !data || data.error) { scheduleWatch(); return; }
+
+      roomChat = data.chat || [];
+      var grew = roomChat.length > roomChatSeen;
+      roomChatSeen = roomChat.length;
+      var chatOpen = $('chatOverlay') && $('chatOverlay').classList.contains('is-open');
+      if (chatOpen) renderChat();
+      else if (grew && $('chatDot')) $('chatDot').classList.add('is-on');
 
       var ownerId = data.owner ? data.owner.id : '';
       var isMine = ownerId === state.net.playerId;
@@ -869,27 +890,35 @@
         return { id: v.id, name: v.catName || v.nick || '来客' };
       });
 
-      // 自己在自己家、也没人来 → 正常模式
       if (isMine) {
-        var changed = !!currentRoom;
+        var wasRoom = !!currentRoom;
         currentRoom = visitors.length
-          ? { ownerId: ownerId, isOwner: true, ownerName: state.catName || '它', visitors: visitors, ownerCat: null }
+          ? { ownerId: ownerId, isOwner: true, ownerName: state.catName || '它', visitors: visitors, ownerCat: null, outAt: null }
           : null;
-        if (changed || visitors.length) renderHomeMode();
+        if (wasRoom || visitors.length) renderHomeMode();
         else UI.renderVisitSlots(visitors);
-        return;
+      } else {
+        var snap = (data.owner && data.owner.snapshot) || {};
+        currentRoom = {
+          ownerId: ownerId,
+          isOwner: false,
+          ownerName: (data.owner && (data.owner.catName || data.owner.nick)) || '它',
+          visitors: visitors,
+          ownerCat: snap.cat || null,
+          outAt: (data.owner && data.owner.outAt) || null
+        };
+        renderHomeMode();
       }
 
-      var snap = (data.owner && data.owner.snapshot) || {};
-      currentRoom = {
-        ownerId: ownerId,
-        isOwner: false,
-        ownerName: (data.owner && (data.owner.catName || data.owner.nick)) || '它',
-        visitors: visitors,
-        ownerCat: snap.cat || null
-      };
-      renderHomeMode();
+      scheduleWatch();
     });
+  }
+
+  // 串门时 1 秒刷，平时 5 秒
+  function scheduleWatch() {
+    if (watchTimer) root.clearTimeout(watchTimer);
+    var inRoom = !!(currentRoom || roomChat.length);
+    watchTimer = root.setTimeout(watchRoom, inRoom ? 1000 : 5000);
   }
 
   // 按 currentRoom 重画小屋：猫、属性、访客、门的开合
@@ -928,6 +957,26 @@
     }
 
     UI.renderVisitSlots(currentRoom ? currentRoom.visitors : []);
+
+    // 主人不在家：猫的位置立一块木牌
+    var sign = catSign;
+    var catWrap = UI.el.catWrap;
+    var outAt = currentRoom && currentRoom.outAt;
+    if (sign) {
+      if (outAt) {
+        sign.classList.remove('is-hidden');
+        signLine1.textContent = '在 ' + outAt.name + ' 家串门中';
+        sign.setAttribute('data-out', outAt.id);
+        if (catWrap) catWrap.style.visibility = 'hidden';
+      } else {
+        sign.classList.add('is-hidden');
+        if (catWrap) catWrap.style.visibility = '';
+      }
+    }
+
+    // 聊天按钮：只有在房间里才出现
+    var chatBtn = btnChat;
+    if (chatBtn) chatBtn.classList.toggle('is-hidden', !currentRoom);
   }
 
 
@@ -1133,6 +1182,60 @@
     });
   }
 
+  /* ---------------------------------------------------------- 房间聊天 */
+
+  function renderChat() {
+    var body = $('chatBody');
+    if (!body) return;
+    var head = $('chatHead');
+    if (head) {
+      head.innerHTML = '聊天' + (currentRoom ? '<span>' + (currentRoom.isOwner ? '我家' : '在 ' + currentRoom.ownerName + ' 家') + '</span>' : '');
+    }
+    if (!roomChat.length) {
+      body.innerHTML = '<div class="chat-empty">还没人说话。有人来串门时这里会有提示。</div>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < roomChat.length; i++) {
+      var m = roomChat[i];
+      var cls = 'chat-row';
+      if (m.kind === 'join' || m.kind === 'leave') cls += ' is-sys';
+      else if (m.fromId === state.net.playerId) cls += ' is-me';
+      html += '<div class="' + cls + '">';
+      if (m.kind === 'talk') html += '<div class="who">' + esc(m.name) + '</div>';
+      html += '<div class="what">' + esc(m.text) + '</div></div>';
+    }
+    body.innerHTML = html;
+    body.scrollTop = body.scrollHeight;
+  }
+
+  function openChat() {
+    if (!currentRoom) { UI.toast('要先在谁的家里'); return; }
+    renderChat();
+    $('chatOverlay').classList.add('is-open');
+    if ($('chatDot')) $('chatDot').classList.remove('is-on');
+    root.setTimeout(function () {
+      var b = $('chatBody');
+      if (b) b.scrollTop = b.scrollHeight;
+    }, 60);
+  }
+
+  function closeChat() {
+    $('chatOverlay').classList.remove('is-open');
+  }
+
+  function sendChat() {
+    var input = $('chatInput');
+    var text = input.value.replace(/^\s+|\s+$/g, '');
+    if (!text) return;
+    Net.api(state, '/api/room/chat', { text: text }, function (err, data) {
+      if (err || !data || data.error) { UI.toast('没发出去'); return; }
+      input.value = '';
+      roomChat = data.chat || roomChat;
+      roomChatSeen = roomChat.length;
+      renderChat();
+    });
+  }
   /* ---------------------------------------------------------- 设置 */
 
   function openSettings() {
@@ -1337,6 +1440,22 @@
     noteReadOk.addEventListener('click', function () { UI.hideNoteRead(); });
     noteReadOverlay.addEventListener('click', function (e) { if (e.target === this) UI.hideNoteRead(); });
 
+    /* ---- 木牌 / 聊天 ---- */
+    if ($('catSign')) {
+      $('catSign').addEventListener('click', function () {
+        var outId = this.getAttribute('data-out');
+        if (outId) enterRoomAt(outId, true);
+      });
+    }
+    $('btnChat').addEventListener('click', openChat);
+    $('chatClose').addEventListener('click', closeChat);
+    $('chatOverlay').addEventListener('click', function (e) {
+      if (e.target === this) closeChat();
+    });
+    $('chatSend').addEventListener('click', sendChat);
+    $('chatInput').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.keyCode === 13) sendChat();
+    });
     /* ---- 串门 ---- */
     $('btnDoor').addEventListener('click', function (e) {
       e.preventDefault();
@@ -1685,9 +1804,7 @@
       setNet(false, '');
       root.setTimeout(function () { syncNow(true); }, 1200);
       syncTimer = root.setInterval(function () { syncNow(true); }, 10000);
-      root.setInterval(watchRoom, 5000);
-      root.setTimeout(watchRoom, 2500);
-      root.setInterval(watchRoom, 5000);
+      scheduleWatch();
       root.setTimeout(watchRoom, 2500);
     } else {
       UI.setNet(false, '离线');
