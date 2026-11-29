@@ -1090,6 +1090,15 @@
       from: { kind: kindMap[msg.kind] || 'event', id: msg.fromId || '', name: msg.fromName || '' }
     }, true);
   }
+  // 打开一张收到的字条
+  function openNoteRead(msg) {
+    var m = /「([\s\S]*?)」/.exec(msg.text || '');
+    UI.showNoteRead({
+      from: msg.fromName || '',
+      text: m ? m[1] : (msg.text || ''),
+      timeMs: msg.timeMs
+    });
+  }
   function openGiftPicker() {
     if (!visitTarget) return;
     if ((state.daily.giftsSent | 0) >= 5) { UI.toast('今天送得够多了'); return; }
@@ -1325,6 +1334,9 @@
       if (e.target === this) UI.hidePay();
     });
 
+    noteReadOk.addEventListener('click', function () { UI.hideNoteRead(); });
+    noteReadOverlay.addEventListener('click', function (e) { if (e.target === this) UI.hideNoteRead(); });
+
     /* ---- 串门 ---- */
     $('btnDoor').addEventListener('click', function (e) {
       e.preventDefault();
@@ -1506,7 +1518,9 @@
       if (!mid) return;
       for (var i = 0; i < state.messages.length; i++) {
         if (state.messages[i].id === mid) {
-          openMailPrize(state.messages[i]);
+          var msg = state.messages[i];
+          if (msg.prizeId) openMailPrize(msg);
+          else if (msg.kind === 'visit' && msg.text && msg.text.indexOf('字条') >= 0) openNoteRead(msg);
           break;
         }
       }
