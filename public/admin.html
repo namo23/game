@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>gift · 控制端</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+body{background:#17141D;color:#EDE6DC;font-size:14px;padding:20px}
+.wrap{max-width:900px;margin:0 auto}
+h1{font-size:18px;margin-bottom:14px;color:#FFD479}
+.card{background:#221C2B;border-radius:14px;padding:16px;margin-bottom:14px}
+input,select,button,textarea{font-family:inherit;font-size:13px;border-radius:9px;border:1px solid #3A3344;
+  background:#17141D;color:#EDE6DC;padding:8px 10px;margin:4px 6px 4px 0}
+button{background:#3A2E4A;cursor:pointer;border:none}
+button:hover{background:#4A3A5E}
+button.p{background:#8B5CF6;color:#fff}
+button.g{background:#2E7D5A;color:#fff}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+.kv{display:flex;flex-wrap:wrap}
+.kv div{min-width:120px;margin:4px 14px 4px 0;font-size:12px;color:#B6AEBF}
+.kv b{color:#EDE6DC;font-size:15px;display:block}
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #2E2739}
+.bar{height:6px;border-radius:3px;background:#2E2739;margin-top:4px;overflow:hidden}
+.bar i{display:block;height:100%}
+.hide{display:none}
+.tag{display:inline-block;padding:1px 7px;border-radius:7px;background:#2E2739;color:#B6AEBF;font-size:11px;margin-left:6px}
+.pw{margin-top:10px;color:#8E8499;font-size:12px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>gift · 控制端</h1>
+
+  <div class="card" id="loginBox">
+    <div class="row">
+      <input id="pw" type="password" placeholder="口令（第一次进来就是设置它）" style="flex:1;min-width:220px">
+      <button class="p" onclick="login()">进入</button>
+    </div>
+    <div class="pw" id="loginErr"></div>
+  </div>
+
+  <div id="main" class="hide">
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div><b id="who">—</b> <span class="tag" id="pid"></span></div>
+        <div><button onclick="refreshPlayers()">刷新</button><button onclick="location.reload()">退出</button></div>
+      </div>
+      <table id="players"></table>
+    </div>
+
+    <div id="detail" class="hide">
+      <div class="card">
+        <div class="kv" id="stats"></div>
+        <div id="attrs" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
+        <div style="color:#FFD479;margin-bottom:8px">发放</div>
+        <div class="row">
+          <input id="heartN" type="number" value="5" min="1" max="99" style="width:80px">
+          <button class="g" onclick="grant('hearts')">发爱心</button>
+          <input id="starN" type="number" value="30" min="1" max="999" style="width:90px">
+          <button class="g" onclick="grant('stars')">发星星</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <select id="prizeSel" style="flex:1;min-width:220px"></select>
+          <button class="g" onclick="grantItem()">塞一件进仓库</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="color:#FFD479;margin-bottom:8px">写信</div>
+        <textarea id="mailText" rows="3" style="width:100%" placeholder="写点什么"></textarea>
+        <div class="row" style="margin-top:6px">
+          <select id="mailAttach"><option value="">不附东西</option></select>
+          <button class="g" onclick="sendMail()">寄出</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="color:#FFD479;margin-bottom:8px">干预抽奖</div>
+        <div class="row">
+          <select id="cmdRarity">
+            <option value="purple">紫</option><option value="blue">蓝</option><option value="green">绿</option>
+          </select>
+          <select id="cmdKind">
+            <option value="force">提前（第 N 抽出）</option>
+            <option value="delay">延后（接下来 N 抽不出）</option>
+          </select>
+          <input id="cmdN" type="number" value="1" min="1" max="200" style="width:80px">
+          <button class="p" onclick="sendCmd()">下发</button>
+        </div>
+        <div class="pw">保底永远优先：延后不能推迟保底那一抽。</div>
+      </div>
+
+      <div class="card">
+        <div style="color:#FFD479;margin-bottom:8px">触发一件事</div>
+        <input id="evText" style="width:100%" placeholder="她今天遇到什么">
+        <div class="row" style="margin-top:6px">
+          <select id="evKind"><option value="good">好事</option><option value="bad">坏事</option></select>
+          <input id="evMood" type="number" value="5" style="width:80px" title="心情变化">
+          <input id="evFull" type="number" value="0" style="width:80px" title="饱食变化">
+          <button class="g" onclick="sendEvent()">让她遇上</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="color:#FFD479;margin-bottom:8px">仓库</div>
+        <table id="items"></table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var sid = '';
+var cur = '';
+var PRIZES = [];
+
+function $(id) { return document.getElementById(id); }
+
+function post(path, body) {
+  return fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(function (r) { return r.json(); });
+}
+
+function login() {
+  post('/api/admin/login', { password: $('pw').value }).then(function (d) {
+    if (d.error) {
+      $('loginErr').textContent = d.hint || '口令不对';
+      return;
+    }
+    sid = d.sid;
+    $('loginBox').classList.add('hide');
+    $('main').classList.remove('hide');
+    if (d.first) $('loginErr').textContent = '';
+    refreshPlayers();
+    loadPrizes();
+  });
+}
+
+function loadPrizes() {
+  post('/api/admin/prizes', { sid: sid }).then(function (d) {
+    PRIZES = (d && d.prizes) || [];
+    var html = '';
+    for (var i = 0; i < PRIZES.length; i++) {
+      var p = PRIZES[i];
+      html += '<option value="' + p.id + '">' + p.name + ' · ' + p.rarity + ' · ' + p.category + '</option>';
+    }
+    $('prizeSel').innerHTML = html;
+    $('mailAttach').innerHTML = '<option value="">不附东西</option>' + html;
+  });
+}
+
+function refreshPlayers() {
+  post('/api/admin/players', { sid: sid }).then(function (d) {
+    var rows = '<tr><th>ID</th><th>昵称</th><th>猫</th><th>最近同步</th></tr>';
+    var list = (d && d.players) || [];
+    if (!list.length) rows += '<tr><td colspan="4" style="color:#8E8499">还没有人连上来</td></tr>';
+    for (var i = 0; i < list.length; i++) {
+      var p = list[i];
+      var m = p.seenMs ? Math.round((Date.now() - p.seenMs) / 60000) : -1;
+      rows += '<tr><td><button onclick="openPlayer(\'' + p.id + '\')">' + p.id + '</button></td><td>' +
+        (p.nick || '—') + '</td><td>' + (p.catName || '—') + '</td><td>' +
+        (m < 0 ? '从没' : m + ' 分钟前') + '</td></tr>';
+    }
+    $('players').innerHTML = rows;
+  });
+}
+
+function openPlayer(id) {
+  cur = id;
+  post('/api/admin/player', { sid: sid, id: id }).then(function (d) {
+    if (!d || d.error) { alert('没有这个玩家'); return; }
+    $('detail').classList.remove('hide');
+    var p = d.player;
+    var s = d.snapshot || {};
+    $('who').textContent = s.catName || p.catName || '未命名';
+    $('pid').textContent = p.id + (p.nick ? ' · ' + p.nick : '');
+    var cat = s.cat || {};
+    var m = p.seenMs ? Math.round((Date.now() - p.seenMs) / 60000) : -1;
+    $('stats').innerHTML =
+      '<div>爱心<b>' + (s.hearts || 0) + '</b></div>' +
+      '<div>星星<b>' + (s.stars || 0) + '</b></div>' +
+      '<div>累计抽奖<b>' + (s.totalDraws || 0) + '</b></div>' +
+      '<div>保底 绿/蓝/紫<b>' + ((s.pity && s.pity.green) || 0) + '/' +
+        ((s.pity && s.pity.blue) || 0) + '/' + ((s.pity && s.pity.purple) || 0) + '</b></div>' +
+      '<div>最近同步<b>' + (m < 0 ? '从没' : m + ' 分钟前') + '</b></div>' +
+      '<div>网络错误<b>' + (p.lastError || '无') + '</b></div>';
+
+    var colors = { fullness: '#FF9E5E', clean: '#6AA9E9', energy: '#7BC47F', mood: '#FF8FA3' };
+    var names = { fullness: '饱食', clean: '清洁', energy: '精力', mood: '心情' };
+    var keys = ['fullness', 'clean', 'energy', 'mood'];
+    var ah = '';
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var v = cat[k] || 0;
+      ah += '<div style="margin:6px 0"><span style="font-size:12px;color:#B6AEBF">' + names[k] + ' ' + v +
+        '</span><div class="bar"><i style="width:' + v + '%;background:' + colors[k] + '"></i></div></div>';
+    }
+    $('attrs').innerHTML = ah;
+
+    var items = s.items || [];
+    var ih = '<tr><th>名字</th><th>品质</th><th>分类</th><th>来源</th><th>用过</th><th>时间</th></tr>';
+    for (var j = 0; j < items.length && j < 200; j++) {
+      var it = items[j];
+      var t = it.timeMs ? new Date(it.timeMs).toLocaleString('zh-CN') : '';
+      ih += '<tr><td>' + (it.name || it.prizeId) + '</td><td>' + (it.rarity || '') + '</td><td>' +
+        (it.category || '') + '</td><td>' + ((it.from && it.from.kind) || 'draw') + '</td><td>' +
+        (it.used ? '是' : '') + '</td><td>' + t + '</td></tr>';
+    }
+    if (!items.length) ih += '<tr><td colspan="6" style="color:#8E8499">仓库是空的</td></tr>';
+    $('items').innerHTML = ih;
+  });
+}
+
+function grant(kind) {
+  var payload = kind === 'hearts'
+    ? { amount: parseInt($('heartN').value, 10) }
+    : { amount: parseInt($('starN').value, 10) };
+  post('/api/admin/grant', { sid: sid, id: cur, kind: kind, payload: payload })
+    .then(function () { openPlayer(cur); });
+}
+
+function grantItem() {
+  post('/api/admin/grant', { sid: sid, id: cur, kind: 'item', payload: { prizeId: $('prizeSel').value } })
+    .then(function () { openPlayer(cur); });
+}
+
+function sendMail() {
+  post('/api/admin/grant', {
+    sid: sid, id: cur, kind: 'mail',
+    payload: { text: $('mailText').value, attachPrizeId: $('mailAttach').value }
+  }).then(function () { openPlayer(cur); });
+}
+
+function sendCmd() {
+  post('/api/admin/grant', {
+    sid: sid, id: cur, kind: 'command',
+    payload: {
+      command: {
+        kind: $('cmdKind').value,
+        rarity: $('cmdRarity').value,
+        left: parseInt($('cmdN').value, 10)
+      }
+    }
+  }).then(function () { openPlayer(cur); });
+}
+
+function sendEvent() {
+  post('/api/admin/grant', {
+    sid: sid, id: cur, kind: 'event',
+    payload: {
+      event: {
+        kind: $('evKind').value,
+        text: $('evText').value || '她今天有点不一样。',
+        effects: {
+          mood: parseInt($('evMood').value, 10) || 0,
+          fullness: parseInt($('evFull').value, 10) || 0
+        }
+      }
+    }
+  }).then(function () { openPlayer(cur); });
+}
+</script>
+</body>
+</html>
