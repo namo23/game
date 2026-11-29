@@ -159,10 +159,12 @@
     renderAttrs: function (state) {
       var host = this.el.attrs;
       if (!host) return;
+      // 串门时传进来的是主人家的猫
+      var cat = (state && state.cat) ? state.cat : (state || {});
       var rows = host.querySelectorAll('.attr');
       for (var i = 0; i < rows.length; i++) {
         var key = rows[i].getAttribute('data-attr');
-        var v = state.cat[key];
+        var v = cat[key];
         if (typeof v !== 'number') v = 0;
         var fill = rows[i].querySelector('.attr-fill');
         var num = rows[i].querySelector('.attr-num');
@@ -171,7 +173,7 @@
         var low = (key === 'mood' ? v < Logic.CONFIG.sadAt : v < 30);
         rows[i].classList.toggle('is-low', low);
       }
-      this.setCatMood(state);
+      if (state && state.cat) this.setCatMood(state);
     },
 
     setCatMood: function (state) {
@@ -901,6 +903,25 @@
       this.el.visitOverlay.classList.remove('is-open');
     },
 
+    /* ------------------------------------------------------ 小屋里的访客 */
+
+    // visitors: [{name}]
+    renderVisitSlots: function (visitors) {
+      var host = doc.getElementById('visitSlots');
+      if (!host) return;
+      if (!this._miniCat) this._miniCat = catSvgCopy();
+      var slots = host.querySelectorAll('.vs-item');
+      for (var i = 0; i < slots.length; i++) {
+        var v = visitors ? visitors[i] : null;
+        if (!v) {
+          slots[i].innerHTML = '';
+          slots[i].classList.add('is-empty');
+          continue;
+        }
+        slots[i].classList.remove('is-empty');
+        slots[i].innerHTML = this._miniCat + '<div class="vs-name">' + esc(v.name) + '</div>';
+      }
+    },
     /* ------------------------------------------------------ 房间列表 */
 
     // list: [{id, name, mine, sub}]
