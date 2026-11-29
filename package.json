@@ -1,6 +1,6 @@
 {
-  "name": "star-room-game",
-  "version": "1.0.0",
+  "name": "gift-online",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -9,10 +9,14 @@
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "check": "node --check src/index.js && node --check public/game.js && node --check scripts/smoke.mjs",
+    "check": "node --check src/index.js",
     "smoke": "node scripts/smoke.mjs"
   },
   "devDependencies": {
     "wrangler": "^4.50.0"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "workerd@1.20261127.1": true
   }
 }
