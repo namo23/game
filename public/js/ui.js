@@ -105,6 +105,7 @@
         visitOverlay: $('visitOverlay'),
         visitHead: $('visitHead'),
         visitGrid: $('visitGrid'),
+        visitFilters: $('visitFilters'),
 
         starOverlay: $('starOverlay'),
         starTime: $('starTime'),
@@ -828,17 +829,56 @@
     /* ------------------------------------------------------ 选礼物 */
 
     showGiftPicker: function (items) {
+      this._gift = items || [];
+      this._gcat = 'all';
+      this._gq = 'all';
+      this.el.visitHead.textContent = '选一件送给她';
+      this.renderGiftPicker();
+      this.el.visitOverlay.classList.add('is-open');
+    },
+
+    // key: 'cat' | 'q'
+    setGiftFilter: function (key, value) {
+      if (key === 'cat') this._gcat = value;
+      else this._gq = value;
+      this.renderGiftPicker();
+    },
+
+    renderGiftPicker: function () {
+      var items = this._gift || [];
+      var cat = this._gcat || 'all';
+      var q = this._gq || 'all';
+
+      var cats = [['all', '全部'], ['food', '吃的'], ['care', '用的'], ['toy', '玩的']];
+      var qs = [['all', '全部'], ['white', '白'], ['green', '绿'], ['blue', '蓝'], ['purple', '紫']];
+      var i;
+
+      var fh = '<div class="vf-row">';
+      for (i = 0; i < cats.length; i++) {
+        fh += '<button class="vf' + (cat === cats[i][0] ? ' on' : '') +
+          '" data-gcat="' + cats[i][0] + '">' + cats[i][1] + '</button>';
+      }
+      fh += '</div><div class="vf-row">';
+      for (i = 0; i < qs.length; i++) {
+        fh += '<button class="vf q-' + qs[i][0] + (q === qs[i][0] ? ' on' : '') +
+          '" data-gq="' + qs[i][0] + '">' + qs[i][1] + '</button>';
+      }
+      fh += '</div>';
+      if (this.el.visitFilters) this.el.visitFilters.innerHTML = fh;
+
       var html = '';
-      for (var i = 0; i < items.length; i++) {
+      var shown = 0;
+      for (i = 0; i < items.length; i++) {
         var p = Data.prizeById(items[i].prizeId);
         if (!p) continue;
+        if (cat !== 'all' && p.category !== cat) continue;
+        if (q !== 'all' && p.rarity !== q) continue;
         var r = Data.rarityById(p.rarity);
         html += '<div class="visit-btn" data-gift="' + esc(items[i].uid) + '">' +
           '<div style="color:' + r.deep + '">' + esc(p.name) + '</div></div>';
+        shown++;
       }
-      this.el.visitHead.textContent = '选一件送给她';
-      this.el.visitGrid.innerHTML = html;
-      this.el.visitOverlay.classList.add('is-open');
+      this.el.visitGrid.innerHTML = shown ? html : '<div class="visit-empty">这一类没有能送的东西</div>';
     },
 
     hideGiftPicker: function () {
