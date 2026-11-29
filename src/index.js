@@ -321,6 +321,10 @@ export class Hub extends DurableObject {
       PRIMARY KEY (player_id, date_key)
     )`);
     this.sql.exec(`CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)`);
+    this.sql.exec(`CREATE TABLE IF NOT EXISTS chat (
+      seq INTEGER PRIMARY KEY, room_owner TEXT NOT NULL, from_id TEXT, from_name TEXT,
+      text TEXT, kind TEXT, created_ms INTEGER
+    )`);
     // 老库补列（列已存在时会抛错，忽略）
     try { this.sql.exec(`ALTER TABLE players ADD COLUMN room_owner TEXT`); } catch { /* 已存在 */ }
     try { this.sql.exec(`ALTER TABLE players ADD COLUMN room_joined_ms INTEGER`); } catch { /* 已存在 */ }
@@ -427,6 +431,7 @@ export class Hub extends DurableObject {
       if (path === "/api/room/leave") return json(this.roomLeave(body, me));
       if (path === "/api/room/state") return json(this.roomState(body, me));
       if (path === "/api/room/drop") return json(this.roomDrop(body, me));
+      if (path === "/api/room/chat") return json(this.roomChat(body, me));
 
       return json({ error: "not-found" }, 404);
     } catch (error) {
@@ -661,6 +666,42 @@ export class Hub extends DurableObject {
     return { ok: true };
   }
 
+  /* ---------------- 房间聊天 ---------------- */
+
+  pushChat(roomOwner, fromId, fromName, text, kind) {
+    this.sql.exec(
+      "INSERT INTO chat (room_owner, from_id, from_name, text, kind, created_ms) VALUES (?,?,?,?,?,?)",
+      roomOwner, fromId || "", fromName || "", text || "", kind || "talk", nowMs()
+    );
+    // 一个房间最多留 200 条
+    const row = this.one("SELECT COUNT(*) AS c FROM chat WHERE room_owner = ?", roomOwner);
+    if (row && Number(row.c) > 200) {
+      this.sql.exec(
+        "DELETE FROM chat WHERE room_owner = ? AND seq <= (SELECT seq FROM chat WHERE room_owner = ? ORDER BY seq DESC LIMIT 1 OFFSET 199)",
+        roomOwner, roomOwner
+      );
+    }
+  }
+
+  chatOf(roomOwner, limit) {
+    const out = [];
+    const rows = this.sql.exec(
+      "SELECT * FROM chat WHERE room_owner = ? ORDER BY seq DESC LIMIT ?",
+      roomOwner, Math.max(1, Math.min(50, limit || 15))
+    ).toArray();
+    for (let i = rows.length - 1; i >= 0; i--) {
+      const r = rows[i];
+      out.push({
+        id: "c" + r.seq,
+        kind: r.kind || "talk",
+        fromId: r.from_id || "",
+        name: r.from_name || "",
+        text: r.text || "",
+        timeMs: r.created_ms || 0
+      });
+    }
+    return out;
+  }
   /* ---------------- 房间（串门） ---------------- */
 
   roomEnter(body, me) {
@@ -671,7 +712,7 @@ export class Hub extends DurableObject {
     }
     const owner = this.playerById(ownerId);
     if (!owner) return { error: "no-player" };
-    if (!this.isFriend(me.id, ownerId)) return { error: "not-friend" };
+    if (!this.isFriend(me.id, ownerId) && !body.viaSign) return { error: "not-friend" };
 
     const mine = this.one("SELECT room_owner FROM players WHERE id = ?", me.id);
     const already = mine && mine.room_owner === ownerId;
@@ -686,10 +727,19 @@ export class Hub extends DurableObject {
 
     this.sql.exec("UPDATE players SET room_owner = ?, room_joined_ms = ? WHERE id = ?",
       ownerId, nowMs(), me.id);
+    if (!already) {
+      const who = me.nick || me.cat_name || "有人";
+      this.pushChat(ownerId, me.id, who, who + " 来串门了", "join");
+    }
     return { ok: true, ownerId: ownerId };
   }
 
   roomLeave(body, me) {
+    const mine = this.one("SELECT room_owner FROM players WHERE id = ?", me.id);
+    if (mine && mine.room_owner) {
+      const who = me.nick || me.cat_name || "有人";
+      this.pushChat(mine.room_owner, me.id, who, who + " 离开了", "leave");
+    }
     this.sql.exec("UPDATE players SET room_owner = NULL, room_joined_ms = 0 WHERE id = ?", me.id);
     return { ok: true };
   }
@@ -724,20 +774,41 @@ export class Hub extends DurableObject {
       });
     }
 
+    // 主人自己是不是在别人家串门（他家的猫会显示成木牌）
+    let outAt = null;
+    if (owner.room_owner && owner.room_owner !== owner.id) {
+      const outOwner = this.playerById(owner.room_owner);
+      if (outOwner) {
+        outAt = { id: outOwner.id, name: outOwner.cat_name || outOwner.nick || "它" };
+      }
+    }
+
     return {
       ok: true,
       owner: {
         id: owner.id,
         nick: owner.nick || "",
         catName: owner.cat_name || "",
-        snapshot: ownerSnap
+        snapshot: ownerSnap,
+        outAt: outAt
       },
       visitors: visitors,
+      chat: this.chatOf(ownerId, Number(body.chatLimit) || 15),
       me: { id: me.id, isOwner: isOwner },
       serverMs: nowMs()
     };
   }
 
+  // 在房间里说一句话
+  roomChat(body, me) {
+    const text = String(body.text || "").replace(/^\s+|\s+$/g, "").slice(0, 80);
+    if (!text) return { error: "empty" };
+    const mine = this.one("SELECT room_owner FROM players WHERE id = ?", me.id);
+    const roomOwner = (mine && mine.room_owner) ? mine.room_owner : me.id;
+    const who = me.nick || me.cat_name || "有人";
+    this.pushChat(roomOwner, me.id, who, text, "talk");
+    return { ok: true, chat: this.chatOf(roomOwner, 15) };
+  }
   // 在别人家抽到的东西，塞进主人的仓库
   roomDrop(body, me) {
     const ownerId = normalizeId(body.ownerId);
